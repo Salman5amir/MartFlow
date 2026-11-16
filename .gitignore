@@ -1,0 +1,10 @@
+## Visual Studio & ASP.NET Core Build Artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.dll
+*.exe
+*.pdb
