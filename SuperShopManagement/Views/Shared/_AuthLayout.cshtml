@@ -13,22 +13,43 @@
 <body>
     <div class="auth-wrap">
         <div class="auth-hero">
+            <i class="bi bi-cart4 hero-bg-icon i1"></i>
+            <i class="bi bi-upc-scan hero-bg-icon i2"></i>
+
             <div class="d-flex align-items-center gap-3 mb-4">
                 <div class="brand p-0"><i class="bi bi-basket3-fill"></i></div>
                 <span class="fs-4 fw-bold">Super Shop</span>
             </div>
-            <h1>Run your shop,<br />the smart way.</h1>
-            <p class="fs-5 opacity-75 mb-4">One system for sales, stock, staff and customers.</p>
-            <ul class="p-0">
-                <li><i class="bi bi-check-circle-fill"></i>Role-based access for every team member</li>
-                <li><i class="bi bi-check-circle-fill"></i>Fast point-of-sale and inventory tracking</li>
-                <li><i class="bi bi-check-circle-fill"></i>Secure, private and always organised</li>
-            </ul>
+
+            <h1>Sell faster.<br />Stock smarter.</h1>
+            <p class="fs-5 opacity-75 mb-0">Everything your shop needs, from the counter to the warehouse.</p>
+
+            <div class="float-cards">
+                <div class="float-card c1">
+                    <div class="fc-icon fc-green"><i class="bi bi-graph-up-arrow"></i></div>
+                    <div><small>Today's Sales</small><strong>৳ 48,250</strong></div>
+                </div>
+                <div class="float-card c2">
+                    <div class="fc-icon fc-orange"><i class="bi bi-exclamation-triangle"></i></div>
+                    <div><small>Low stock</small><strong>12 items</strong></div>
+                </div>
+                <div class="float-card c3">
+                    <div class="fc-icon fc-blue"><i class="bi bi-receipt"></i></div>
+                    <div><small>Invoice #1042</small><strong>Paid ✓</strong></div>
+                </div>
+            </div>
+
+            <div class="hero-stats">
+                <div><strong>5 roles</strong><span>Admin to Customer</span></div>
+                <div><strong>Live</strong><span>Stock tracking</span></div>
+                <div><strong>Secure</strong><span>Role-based access</span></div>
+            </div>
         </div>
 
         <div class="auth-panel">
             <div class="auth-card">
                 @RenderBody()
+                <div class="auth-footer">&copy; 2026 Super Shop Management</div>
             </div>
         </div>
     </div>
