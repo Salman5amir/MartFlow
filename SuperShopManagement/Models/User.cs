@@ -18,11 +18,13 @@ namespace SuperShopManagement.Models
         [MaxLength(100)]
         public string? Email { get; set; }
 
+        [MaxLength(20)]
+        public string? Phone { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        // Foreign keys
         public int CompanyId { get; set; }
         public Company? Company { get; set; }
 

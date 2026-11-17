@@ -19,55 +19,36 @@ namespace SuperShopManagement.Controllers
             _db = db;
         }
 
-        [AllowAnonymous]
-        [HttpGet]
+        // ---------- LOGIN ----------
+        [AllowAnonymous, HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", "Home");
+
             ViewData["ReturnUrl"] = returnUrl;
             return View();
         }
 
-        [AllowAnonymous]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
-            if (!ModelState.IsValid)
-                return View(model);
+            ViewData["ReturnUrl"] = returnUrl;
+            if (!ModelState.IsValid) return View(model);
 
             var user = await _db.Users
                 .Include(u => u.UserRole)
-                .Include(u => u.Company)
                 .FirstOrDefaultAsync(u => u.Username == model.Username && u.IsActive);
 
-            if (user == null)
+            if (user == null || user.UserRole == null || !user.UserRole.IsActive ||
+                new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, model.Password)
+                    == PasswordVerificationResult.Failed)
             {
                 ModelState.AddModelError("", "Invalid username or password.");
                 return View(model);
             }
 
-            var hasher = new PasswordHasher<User>();
-            var result = hasher.VerifyHashedPassword(user, user.PasswordHash, model.Password);
-
-            if (result == PasswordVerificationResult.Failed)
-            {
-                ModelState.AddModelError("", "Invalid username or password.");
-                return View(model);
-            }
-
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim("Username", user.Username),
-                new Claim(ClaimTypes.Role, user.UserRole!.RoleName),
-                new Claim("CompanyId", user.CompanyId.ToString())
-            };
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity));
+            await SignInUser(user, user.UserRole.RoleName, model.RememberMe);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
@@ -75,8 +56,53 @@ namespace SuperShopManagement.Controllers
             return RedirectToAction("Index", "Home");
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        // ---------- REGISTER (customers only) ----------
+        [AllowAnonymous, HttpGet]
+        public IActionResult Register()
+        {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", "Home");
+
+            return View();
+        }
+
+        [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Register(RegisterViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            if (await _db.Users.AnyAsync(u => u.Username == model.Username))
+                ModelState.AddModelError(nameof(model.Username), "This username is already taken.");
+
+            if (await _db.Users.AnyAsync(u => u.Email == model.Email))
+                ModelState.AddModelError(nameof(model.Email), "This email is already registered.");
+
+            if (!ModelState.IsValid) return View(model);
+
+            // Public registration ALWAYS creates a Customer. Staff roles are set by an Admin.
+            var customerRole = await _db.UserRoles.FirstAsync(r => r.RoleName == "Customer");
+            var company = await _db.Companies.FirstAsync();
+
+            var user = new User
+            {
+                FullName = model.FullName,
+                Username = model.Username,
+                Email = model.Email,
+                Phone = model.Phone,
+                CompanyId = company.Id,
+                UserRoleId = customerRole.Id
+            };
+            user.PasswordHash = new PasswordHasher<User>().HashPassword(user, model.Password);
+
+            _db.Users.Add(user);
+            await _db.SaveChangesAsync();
+
+            await SignInUser(user, customerRole.RoleName, model.RememberMe);
+            return RedirectToAction("Index", "Home");
+        }
+
+        // ---------- LOGOUT / ACCESS DENIED ----------
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -86,6 +112,38 @@ namespace SuperShopManagement.Controllers
         public IActionResult AccessDenied()
         {
             return View();
+        }
+
+        // ---------- helper ----------
+        private async Task SignInUser(User user, string roleName, bool rememberMe)
+        {
+            var permissionCodes = await _db.RolePermissions
+                .Where(rp => rp.RoleId == user.UserRoleId)
+                .Select(rp => rp.Permission!.Code)
+                .ToListAsync();
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.FullName),
+                new Claim("Username", user.Username),
+                new Claim(ClaimTypes.Role, roleName),
+                new Claim("CompanyId", user.CompanyId.ToString())
+            };
+            claims.AddRange(permissionCodes.Select(code => new Claim("Permission", code)));
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+            var props = new AuthenticationProperties
+            {
+                IsPersistent = rememberMe,                                   // survives closing the browser
+                ExpiresUtc = rememberMe ? DateTimeOffset.UtcNow.AddDays(30) : null
+            };
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity),
+                props);
         }
     }
 }

@@ -1,0 +1,13 @@
+﻿@model List<SuperShopManagement.Models.MenuItem>
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<nav class="sidebar-nav">
+    @foreach (var m in Model)
+    {
+        var active = string.Equals(current, m.Controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+        <a class="side-link @active" asp-controller="@m.Controller" asp-action="@m.Action">
+            <i class="bi @m.Icon"></i><span>@m.Title</span>
+        </a>
+    }
+</nav>

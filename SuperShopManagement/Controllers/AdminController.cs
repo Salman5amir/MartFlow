@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using SuperShopManagement.Security;
 
 namespace SuperShopManagement.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [HasPermission("Admin.Access")]
     public class AdminController : Controller
     {
         public IActionResult Index()
