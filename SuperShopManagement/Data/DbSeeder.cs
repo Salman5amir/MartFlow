@@ -39,8 +39,10 @@ namespace SuperShopManagement.Data
             // 3. Permissions
             var perms = new[]
             {
-                ("Dashboard.View", "View dashboard",   "General"),
-                ("Admin.Access",   "Open admin panel", "Administration")
+                ("Dashboard.View", "View dashboard",       "General"),
+                ("Admin.Access",   "Open admin panel",     "Administration"),
+                ("Users.View",     "View users",           "Users"),
+                ("Users.Manage",   "Create and edit users","Users")
             };
             foreach (var (code, name, group) in perms)
             {
@@ -49,7 +51,7 @@ namespace SuperShopManagement.Data
             }
             db.SaveChanges();
 
-            // 4. Role -> permission (only the first time, so later edits are never overwritten)
+            // 4. First-time role -> permission links
             if (!db.RolePermissions.Any())
             {
                 var dash = db.Permissions.First(p => p.Code == "Dashboard.View");
@@ -64,7 +66,12 @@ namespace SuperShopManagement.Data
                 db.SaveChanges();
             }
 
-            // 5. Sidebar menu
+            // 5. Extra links added later (safe to run many times)
+            EnsureGrant(db, "Admin", "Users.View");
+            EnsureGrant(db, "Admin", "Users.Manage");
+            EnsureGrant(db, "Manager", "Users.View");
+
+            // 6. Sidebar menu
             if (!db.MenuItems.Any())
             {
                 db.MenuItems.AddRange(
@@ -73,11 +80,42 @@ namespace SuperShopManagement.Data
                 );
                 db.SaveChanges();
             }
+            EnsureMenu(db, "Users", "bi-people", "Users", "Index", "Users.View", 2);
 
-            // 6. Starter users (change these passwords before any real use)
+            // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");
             EnsureUser(db, "manager", "Test Manager", "manager@supershop.com", "Manager", "Manager@123");
             EnsureUser(db, "cashier", "Test Cashier", "cashier@supershop.com", "Cashier", "Cashier@123");
+        }
+
+        private static void EnsureGrant(AppDbContext db, string roleName, string permissionCode)
+        {
+            var role = db.UserRoles.FirstOrDefault(r => r.RoleName == roleName);
+            var perm = db.Permissions.FirstOrDefault(p => p.Code == permissionCode);
+            if (role == null || perm == null) return;
+
+            if (!db.RolePermissions.Any(rp => rp.RoleId == role.Id && rp.PermissionId == perm.Id))
+            {
+                db.RolePermissions.Add(new RolePermission { RoleId = role.Id, PermissionId = perm.Id });
+                db.SaveChanges();
+            }
+        }
+
+        private static void EnsureMenu(AppDbContext db, string title, string icon, string controller,
+                                       string action, string permissionCode, int sortOrder)
+        {
+            if (db.MenuItems.Any(m => m.Controller == controller && m.Action == action)) return;
+
+            db.MenuItems.Add(new MenuItem
+            {
+                Title = title,
+                Icon = icon,
+                Controller = controller,
+                Action = action,
+                PermissionCode = permissionCode,
+                SortOrder = sortOrder
+            });
+            db.SaveChanges();
         }
 
         private static void EnsureUser(AppDbContext db, string username, string fullName,

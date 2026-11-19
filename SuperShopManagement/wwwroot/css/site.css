@@ -436,3 +436,31 @@ html, body {
         padding: 1rem;
     }
 }
+
+/* ---------- Tables and pagination ---------- */
+.table > :not(caption) > * > * {
+    padding: .85rem .75rem;
+}
+
+.table thead th {
+    color: #6b7280;
+    font-weight: 600;
+    font-size: .85rem;
+    border-bottom-width: 1px;
+}
+
+.pagination .page-link {
+    color: var(--brand-1);
+    border-radius: 8px;
+    margin: 0 2px;
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--brand-1);
+    border-color: var(--brand-1);
+    color: #fff;
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #9ca3af;
+}

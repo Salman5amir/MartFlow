@@ -1,0 +1,139 @@
+﻿@model SuperShopManagement.Models.UserListViewModel
+@{
+    ViewData["Title"] = "Users";
+    var r = Model.Result;
+    var canManage = User.IsInRole("Admin") || User.HasClaim("Permission", "Users.Manage");
+    var from = r.TotalCount == 0 ? 0 : (r.Page - 1) * r.PageSize + 1;
+    var to = from == 0 ? 0 : from + r.Items.Count - 1;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <form method="get" asp-action="Index" class="d-flex flex-wrap gap-2">
+            <input type="text" name="search" value="@Model.Search" class="form-control" style="width:260px"
+                   placeholder="Search name, username or email" />
+
+            <select name="roleId" class="form-select" style="width:170px" onchange="this.form.submit()">
+                <option value="">All roles</option>
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Id" selected="@(Model.RoleId == role.Id)">@role.RoleName</option>
+                }
+            </select>
+
+            <button type="submit" class="btn btn-brand"><i class="bi bi-search me-1"></i>Search</button>
+            <a asp-action="Index" class="btn btn-light">Reset</a>
+        </form>
+
+        @if (canManage)
+        {
+            <a asp-action="Create" class="btn btn-brand"><i class="bi bi-person-plus me-1"></i>Add user</a>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    @if (canManage)
+                    {
+                        <th class="text-end">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in r.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>@u.Username</td>
+                        <td>@u.Email</td>
+                        <td><span class="badge bg-success-subtle text-success-emphasis">@u.UserRole?.RoleName</span></td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </td>
+                        @if (canManage)
+                        {
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <form asp-action="ToggleActive" method="post" class="d-inline"
+                                      onsubmit="return confirm('Change status of @u.Username?');">
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="roleId" value="@Model.RoleId" />
+                                    <input type="hidden" name="page" value="@r.Page" />
+                                    <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(u.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+                @if (!r.Items.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+        <small class="text-muted">Showing @from to @to of @r.TotalCount users</small>
+
+        @if (r.TotalPages > 1)
+        {
+            <nav>
+                <ul class="pagination mb-0">
+                    <li class="page-item @(r.HasPrevious ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(r.Page - 1)"
+                           asp-route-search="@Model.Search" asp-route-roleId="@Model.RoleId">Previous</a>
+                    </li>
+
+                    @for (var p = Math.Max(1, r.Page - 2); p <= Math.Min(r.TotalPages, r.Page + 2); p++)
+                    {
+                        <li class="page-item @(p == r.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@p"
+                               asp-route-search="@Model.Search" asp-route-roleId="@Model.RoleId">@p</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(r.HasNext ? "" : "disabled")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(r.Page + 1)"
+                           asp-route-search="@Model.Search" asp-route-roleId="@Model.RoleId">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

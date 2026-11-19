@@ -1,0 +1,13 @@
+﻿@model SuperShopManagement.Models.UserFormViewModel
+@{
+    ViewData["Title"] = "Add user";
+}
+
+<div class="card-soft" style="max-width:760px">
+    <h5 class="fw-bold mb-3">New user</h5>
+    <partial name="_UserForm" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
