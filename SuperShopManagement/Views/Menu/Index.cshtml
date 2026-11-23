@@ -1,0 +1,97 @@
+﻿@model List<SuperShopManagement.Models.MenuItem>
+@{
+    ViewData["Title"] = "Menu Manager";
+    var canManage = User.IsInRole("Admin") || User.HasClaim("Permission", "Menu.Manage");
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card-soft">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <p class="text-muted mb-0">These are the links in the left sidebar. Changes show up on the next page load.</p>
+        @if (canManage)
+        {
+            <a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i>Add menu item</a>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Menu item</th>
+                    <th>Opens page</th>
+                    <th>Permission needed</th>
+                    <th>Status</th>
+                    @if (canManage)
+                    {
+                        <th class="text-end">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    <tr>
+                        <td>@m.SortOrder</td>
+                        <td class="fw-semibold"><i class="bi @m.Icon me-2"></i>@m.Title</td>
+                        <td><code>/@m.Controller/@m.Action</code></td>
+                        <td>
+                            @if (m.PermissionCode == null)
+                            {
+                                <span class="text-muted">Any logged-in user</span>
+                            }
+                            else
+                            {
+
+                                <span class="perm-chip">@m.PermissionCode</span>
+                            }
+                        </td>
+                        <td>
+                            @if (m.IsActive)
+                            {
+                                <span class="badge bg-success">Visible</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-secondary">Hidden</span>
+                            }
+                        </td>
+                        @if (canManage)
+                        {
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@m.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <form asp-action="Toggle" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@m.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">@(m.IsActive ? "Hide" : "Show")</button>
+                                </form>
+                                <form asp-action="Delete" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete @m.Title from the menu?');">
+                                    <input type="hidden" name="id" value="@m.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

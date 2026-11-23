@@ -1,0 +1,80 @@
+﻿@model SuperShopManagement.Models.MenuFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add menu item" : "Edit menu item";
+}
+
+<div class="card-soft" style="max-width:720px">
+    <h5 class="fw-bold mb-3">@(isNew ? "New menu item" : "Edit menu item")</h5>
+
+    <form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Title" class="form-label fw-semibold"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Icon" class="form-label fw-semibold"></label>
+                <input asp-for="Icon" class="form-control" />
+                <span asp-validation-for="Icon" class="text-danger small"></span>
+                <div class="form-text">
+                    Icon names: <a href="https://icons.getbootstrap.com" target="_blank">icons.getbootstrap.com</a>
+                    (write them like <code>bi-cart4</code>)
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Controller" class="form-label fw-semibold"></label>
+                <input asp-for="Controller" class="form-control" list="controllerList" />
+                <datalist id="controllerList">
+                    @foreach (var c in Model.ControllerNames)
+                    {
+                        <option value="@c"></option>
+                    }
+                </datalist>
+                <span asp-validation-for="Controller" class="text-danger small"></span>
+                <div class="form-text">Pick from the suggestions. Example: Users</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Action" class="form-label fw-semibold"></label>
+                <input asp-for="Action" class="form-control" />
+                <span asp-validation-for="Action" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="PermissionCode" class="form-label fw-semibold"></label>
+                <select asp-for="PermissionCode" class="form-select"
+                        asp-items="@(Model.Permissions.Select(p => new SelectListItem(p.Code + " - " + p.Name, p.Code)))">
+                    <option value="">Any logged-in user</option>
+                </select>
+                <span asp-validation-for="PermissionCode" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="SortOrder" class="form-label fw-semibold"></label>
+                <input asp-for="SortOrder" class="form-control" type="number" />
+                <span asp-validation-for="SortOrder" class="text-danger small"></span>
+                <div class="form-text">Smaller numbers appear higher in the sidebar.</div>
+            </div>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label"></label>
+        </div>
+
+        <button type="submit" class="btn btn-brand px-4">@(isNew ? "Add item" : "Save changes")</button>
+        <a asp-action="Index" class="btn btn-light ms-2">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
