@@ -42,7 +42,9 @@ namespace SuperShopManagement.Data
                 ("Dashboard.View", "View dashboard",       "General"),
                 ("Admin.Access",   "Open admin panel",     "Administration"),
                 ("Users.View",     "View users",           "Users"),
-                ("Users.Manage",   "Create and edit users","Users")
+                ("Users.Manage",   "Create and edit users","Users"),
+                ("Roles.View",     "View roles",           "Roles"),
+                ("Roles.Manage",   "Create roles and set permissions", "Roles")
             };
             foreach (var (code, name, group) in perms)
             {
@@ -70,6 +72,8 @@ namespace SuperShopManagement.Data
             EnsureGrant(db, "Admin", "Users.View");
             EnsureGrant(db, "Admin", "Users.Manage");
             EnsureGrant(db, "Manager", "Users.View");
+            EnsureGrant(db, "Admin", "Roles.View");
+            EnsureGrant(db, "Admin", "Roles.Manage");
 
             // 6. Sidebar menu
             if (!db.MenuItems.Any())
@@ -81,6 +85,7 @@ namespace SuperShopManagement.Data
                 db.SaveChanges();
             }
             EnsureMenu(db, "Users", "bi-people", "Users", "Index", "Users.View", 2);
+            EnsureMenu(db, "Roles", "bi-shield-check", "Roles", "Index", "Roles.View", 3);
 
             // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");

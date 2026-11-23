@@ -1,0 +1,38 @@
+﻿@model SuperShopManagement.Models.RoleFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add role" : "Edit role";
+}
+
+<div class="card-soft" style="max-width:640px">
+    <h5 class="fw-bold mb-3">@(isNew ? "New role" : "Edit role")</h5>
+
+    <form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label asp-for="RoleName" class="form-label fw-semibold"></label>
+            <input asp-for="RoleName" class="form-control" />
+            <span asp-validation-for="RoleName" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label fw-semibold"></label>
+            <input asp-for="Description" class="form-control" />
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label"></label>
+        </div>
+
+        <button type="submit" class="btn btn-brand px-4">@(isNew ? "Create role" : "Save changes")</button>
+        <a asp-action="Index" class="btn btn-light ms-2">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,47 @@
+﻿@model SuperShopManagement.Models.RolePermissionsViewModel
+@{
+    ViewData["Title"] = "Permissions";
+    string? lastGroup = null;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<div class="card-soft" style="max-width:760px">
+    <h5 class="fw-bold mb-1">Permissions for <span class="text-success">@Model.RoleName</span></h5>
+    <p class="text-muted">Tick what this role is allowed to do. The Admin role can always do everything.</p>
+
+    <form asp-action="Permissions" method="post">
+        <input type="hidden" asp-for="RoleId" />
+        <input type="hidden" asp-for="RoleName" />
+
+        @for (var i = 0; i < Model.Items.Count; i++)
+        {
+            var item = Model.Items[i];
+            if (item.GroupName != lastGroup)
+            {
+                lastGroup = item.GroupName;
+                <h6 class="fw-bold mt-4 mb-2 text-uppercase small text-muted">@item.GroupName</h6>
+            }
+
+            <input type="hidden" asp-for="Items[i].PermissionId" />
+            <input type="hidden" asp-for="Items[i].Code" />
+            <input type="hidden" asp-for="Items[i].Name" />
+            <input type="hidden" asp-for="Items[i].GroupName" />
+
+            <div class="form-check mb-2">
+                <input asp-for="Items[i].Selected" class="form-check-input" />
+                <label asp-for="Items[i].Selected" class="form-check-label">
+                    <strong>@item.Name</strong> <span class="text-muted small">(@item.Code)</span>
+                </label>
+            </div>
+        }
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-brand px-4">Save permissions</button>
+            <a asp-action="Index" class="btn btn-light ms-2">Cancel</a>
+        </div>
+    </form>
+</div>
