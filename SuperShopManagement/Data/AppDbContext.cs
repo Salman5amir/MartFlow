@@ -13,6 +13,8 @@ namespace SuperShopManagement.Data
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<MenuItem> MenuItems { get; set; }
+        public DbSet<Category> Categories { get; set; }
+        public DbSet<Product> Products { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -41,6 +43,17 @@ namespace SuperShopManagement.Data
             modelBuilder.Entity<RolePermission>()
                 .HasOne(rp => rp.Permission).WithMany(p => p.RolePermissions)
                 .HasForeignKey(rp => rp.PermissionId).OnDelete(DeleteBehavior.Cascade);
+
+            // ---------- Products ----------
+            modelBuilder.Entity<Category>().HasIndex(c => c.Name).IsUnique();
+
+            modelBuilder.Entity<Product>().HasIndex(p => p.Barcode).IsUnique();
+            modelBuilder.Entity<Product>().Property(p => p.CostPrice).HasPrecision(18, 2);
+            modelBuilder.Entity<Product>().Property(p => p.SellPrice).HasPrecision(18, 2);
+
+            modelBuilder.Entity<Product>()
+                .HasOne(p => p.Category).WithMany(c => c.Products)
+                .HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

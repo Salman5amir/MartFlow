@@ -46,7 +46,9 @@ namespace SuperShopManagement.Data
                 ("Roles.View",     "View roles",           "Roles"),
                 ("Roles.Manage",   "Create roles and set permissions", "Roles"),
                 ("Menu.View",      "View menu items",      "Menu"),
-                ("Menu.Manage",    "Add and edit menu items", "Menu")
+                ("Menu.Manage",    "Add and edit menu items", "Menu"),
+                ("Products.View",  "View products and categories", "Products"),
+                ("Products.Manage","Create and edit products and categories", "Products")
             };
             foreach (var (code, name, group) in perms)
             {
@@ -78,6 +80,11 @@ namespace SuperShopManagement.Data
             EnsureGrant(db, "Admin", "Roles.Manage");
             EnsureGrant(db, "Admin", "Menu.View");
             EnsureGrant(db, "Admin", "Menu.Manage");
+            EnsureGrant(db, "Admin", "Products.View");
+            EnsureGrant(db, "Admin", "Products.Manage");
+            EnsureGrant(db, "Manager", "Products.View");
+            EnsureGrant(db, "Manager", "Products.Manage");
+            EnsureGrant(db, "Cashier", "Products.View");
 
             // 6. Sidebar menu
             if (!db.MenuItems.Any())
@@ -91,6 +98,10 @@ namespace SuperShopManagement.Data
             EnsureMenu(db, "Users", "bi-people", "Users", "Index", "Users.View", 2);
             EnsureMenu(db, "Roles", "bi-shield-check", "Roles", "Index", "Roles.View", 3);
             EnsureMenu(db, "Menu Manager", "bi-list-ul", "Menu", "Index", "Menu.View", 4);
+            EnsureMenu(db, "Products", "bi-box-seam", "Products", "Index", "Products.View", 5);
+            EnsureMenu(db, "Categories", "bi-tags", "Categories", "Index", "Products.View", 6);
+
+            SeedCatalog(db);
 
             // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");
@@ -98,6 +109,51 @@ namespace SuperShopManagement.Data
             EnsureUser(db, "cashier", "Test Cashier", "cashier@supershop.com", "Cashier", "Cashier@123");
         }
 
+        // Sample categories and 24 products so the list and pagination can be demonstrated.
+        // Runs only when the tables are empty.
+        private static void SeedCatalog(AppDbContext db)
+        {
+            if (!db.Categories.Any())
+            {
+                db.Categories.AddRange(
+                    new Category { Name = "Grocery" },
+                    new Category { Name = "Beverages" },
+                    new Category { Name = "Snacks" },
+                    new Category { Name = "Household" },
+                    new Category { Name = "Personal Care" });
+                db.SaveChanges();
+            }
+
+            if (!db.Products.Any())
+            {
+                var cats = db.Categories.OrderBy(c => c.Id).ToList();
+                var names = new[]
+                {
+                    "Basmati Rice 1kg", "Soybean Oil 1L", "Sugar 1kg", "Salt 1kg", "Red Lentil 500g",
+                    "Milk Powder 400g", "Tea Leaves 200g", "Mineral Water 1.5L", "Orange Juice 1L", "Cola 500ml",
+                    "Potato Chips", "Chocolate Bar", "Biscuits Pack", "Instant Noodles", "Dish Soap",
+                    "Laundry Detergent", "Toilet Paper 4pk", "Floor Cleaner", "Toothpaste", "Shampoo 200ml",
+                    "Bath Soap", "Hand Wash", "Eggs 12pcs", "Bread Loaf"
+                };
+
+                for (var i = 1; i <= names.Length; i++)
+                {
+                    var cost = 20 + i * 7;
+                    db.Products.Add(new Product
+                    {
+                        Name = names[i - 1],
+                        Barcode = "8901000" + (1000 + i),
+                        CategoryId = cats[((i - 1) / 5) % cats.Count].Id,
+                        Unit = "pcs",
+                        CostPrice = cost,
+                        SellPrice = Math.Round(cost * 1.2m, 0),
+                        StockQuantity = i % 6 == 0 ? 3 : 20 + i * 3,   // every 6th item is low stock
+                        ReorderLevel = 10
+                    });
+                }
+                db.SaveChanges();
+            }
+        }
         private static void EnsureGrant(AppDbContext db, string roleName, string permissionCode)
         {
             var role = db.UserRoles.FirstOrDefault(r => r.RoleName == roleName);

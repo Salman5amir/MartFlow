@@ -6,13 +6,13 @@ with products, inventory, sales (POS) and reports.
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| Web framework | ASP.NET Core MVC (.NET 10) |
-| Data access | Entity Framework Core 10 (Code First, migrations) |
-| Database | PostgreSQL 18 |
-| UI | Razor views, Bootstrap 5, Bootstrap Icons |
-| Tools | Visual Studio, pgAdmin 4, Git, GitHub |
+| Layer         | Technology                                        |
+| ------------- | ------------------------------------------------- |
+| Web framework | ASP.NET Core MVC (.NET 10)                        |
+| Data access   | Entity Framework Core 10 (Code First, migrations) |
+| Database      | PostgreSQL 18                                     |
+| UI            | Razor views, Bootstrap 5, Bootstrap Icons         |
+| Tools         | Visual Studio, pgAdmin 4, Git, GitHub             |
 
 ## Features completed
 
@@ -24,12 +24,13 @@ with products, inventory, sales (POS) and reports.
 - Roles and Permissions module: create roles and tick permissions with checkboxes
 - Menu Manager module
 - Input validation, anti-forgery tokens, self-lockout protection
+- Products and Categories modules with search, low-stock filter and server-side pagination
 
 ## Roadmap
 
 - [x] Authentication and authorization
 - [x] Users, Roles and Permissions, Menu Manager
-- [ ] Products and Categories
+- [x] Products and Categories
 - [ ] Inventory and Purchases
 - [ ] Sales (POS) and invoices
 - [ ] Reports and dashboard
@@ -38,11 +39,13 @@ with products, inventory, sales (POS) and reports.
 ## How to run
 
 ### Requirements
+
 - Visual Studio with the ASP.NET and web development workload
 - .NET 10 SDK
 - PostgreSQL 18 and pgAdmin 4
 
 ### Steps
+
 1. Clone the repository and open `SuperShopManagement.sln` in Visual Studio.
 2. In pgAdmin, create an empty database named `SuperShopDB`.
 3. Right-click the project in Solution Explorer and choose **Manage User Secrets**. Paste this and use your own password:
@@ -57,11 +60,11 @@ with products, inventory, sales (POS) and reports.
 
 ### Demo accounts (development only)
 
-| Username | Password | Role |
-|---|---|---|
-| admin | Admin@123 | Admin |
-| manager | Manager@123 | Manager |
-| cashier | Cashier@123 | Cashier |
+| Username | Password    | Role    |
+| -------- | ----------- | ------- |
+| admin    | Admin@123   | Admin   |
+| manager  | Manager@123 | Manager |
+| cashier  | Cashier@123 | Cashier |
 
 Change these before any real use.
 

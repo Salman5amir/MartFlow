@@ -1,0 +1,13 @@
+﻿@model SuperShopManagement.Models.ProductFormViewModel
+@{
+    ViewData["Title"] = "Edit product";
+}
+
+<div class="card-soft" style="max-width:800px">
+    <h5 class="fw-bold mb-3">Edit product</h5>
+    <partial name="_ProductForm" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

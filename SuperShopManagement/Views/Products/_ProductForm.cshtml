@@ -1,0 +1,83 @@
+﻿@model SuperShopManagement.Models.ProductFormViewModel
+@{
+    var isNew = Model.Id == 0;
+}
+
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="row">
+        <div class="col-md-8 mb-3">
+            <label asp-for="Name" class="form-label fw-semibold"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="Unit" class="form-label fw-semibold"></label>
+            <input asp-for="Unit" class="form-control" />
+            <span asp-validation-for="Unit" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="CategoryId" class="form-label fw-semibold"></label>
+            <select asp-for="CategoryId" class="form-select"
+                    asp-items="@(new SelectList(Model.Categories, "Id", "Name"))">
+                <option value="0">-- Select a category --</option>
+            </select>
+            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Barcode" class="form-label fw-semibold"></label>
+            <input asp-for="Barcode" class="form-control" />
+            <span asp-validation-for="Barcode" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="CostPrice" class="form-label fw-semibold"></label>
+            <input asp-for="CostPrice" class="form-control" type="number" step="0.01" />
+            <span asp-validation-for="CostPrice" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="SellPrice" class="form-label fw-semibold"></label>
+            <input asp-for="SellPrice" class="form-control" type="number" step="0.01" />
+            <span asp-validation-for="SellPrice" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            @if (isNew)
+            {
+                <label asp-for="StockQuantity" class="form-label fw-semibold"></label>
+                <input asp-for="StockQuantity" class="form-control" type="number" />
+                <span asp-validation-for="StockQuantity" class="text-danger small"></span>
+            }
+            else
+            {
+                <label class="form-label fw-semibold">Current stock</label>
+                <input class="form-control" value="@Model.StockQuantity" disabled />
+                <input type="hidden" asp-for="StockQuantity" />
+                <div class="form-text">Stock changes through purchases and sales.</div>
+            }
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="ReorderLevel" class="form-label fw-semibold"></label>
+            <input asp-for="ReorderLevel" class="form-control" type="number" />
+            <span asp-validation-for="ReorderLevel" class="text-danger small"></span>
+            <div class="form-text">A "Low" badge appears when stock is at or below this number.</div>
+        </div>
+    </div>
+
+    <div class="form-check mb-4">
+        <input asp-for="IsActive" class="form-check-input" />
+        <label asp-for="IsActive" class="form-check-label"></label>
+    </div>
+
+    <button type="submit" class="btn btn-brand px-4">@(isNew ? "Create product" : "Save changes")</button>
+    <a asp-action="Index" class="btn btn-light ms-2">Cancel</a>
+</form>
