@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using SuperShopManagement.Helpers;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuperShopManagement.Data;
 using SuperShopManagement.Models;
@@ -16,13 +17,91 @@ namespace SuperShopManagement.Controllers
             _db = db;
         }
 
-        // ---------- LIST ----------
-        public async Task<IActionResult> Index()
+        // ---------- LIST (grid loads its own data) ----------
+        public IActionResult Index() => View();
+
+        [HttpGet]
+        public async Task<IActionResult> GetData(string? search, string? sort, string? dir,
+                                                 int page = 1, int size = 10)
         {
-            var items = await _db.MenuItems
-                .OrderBy(m => m.SortOrder).ThenBy(m => m.Title)
+            size = Math.Clamp(size, 1, 100);
+            var query = BuildQuery(search);
+
+            var total = await query.CountAsync();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+            page = Math.Clamp(page, 1, lastPage);
+
+            var rows = await ApplySort(query, sort, dir)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(m => new
+                {
+                    id = m.Id,
+                    sortOrder = m.SortOrder,
+                    title = m.Title,
+                    icon = m.Icon,
+                    path = "/" + m.Controller + "/" + m.Action,
+                    permissionCode = m.PermissionCode,
+                    isActive = m.IsActive,
+                    isProtected = m.Controller == "Menu"
+                })
                 .ToListAsync();
-            return View(items);
+
+            return Json(new { last_page = lastPage, last_row = total, data = rows });
+        }
+
+        private static readonly string[] ExportHeaders = { "Order", "Title", "Page", "Permission", "Status" };
+
+        private async Task<List<string?[]>> LoadExportRows(string? search, string? sort, string? dir)
+        {
+            var list = await ApplySort(BuildQuery(search), sort, dir).Take(50000).ToListAsync();
+            return list.Select(m => new string?[]
+            {
+                m.SortOrder.ToString(), m.Title, "/" + m.Controller + "/" + m.Action,
+                m.PermissionCode ?? "Any logged-in user", m.IsActive ? "Visible" : "Hidden"
+            }).ToList();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportExcel(string? search, string? sort, string? dir)
+        {
+            var rows = await LoadExportRows(search, sort, dir);
+            return File(ExportHelper.ToExcel("Menu", ExportHeaders, rows),
+                ExportHelper.ExcelContentType, $"menu-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportPdf(string? search, string? sort, string? dir)
+        {
+            var rows = await LoadExportRows(search, sort, dir);
+            return File(ExportHelper.ToPdf("Menu items", ExportHeaders, rows),
+                "application/pdf", $"menu-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
+        }
+
+        private IQueryable<MenuItem> BuildQuery(string? search)
+        {
+            var q = _db.MenuItems.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                q = q.Where(m => m.Title.ToLower().Contains(s) || m.Controller.ToLower().Contains(s)
+                              || (m.PermissionCode != null && m.PermissionCode.ToLower().Contains(s)));
+            }
+            return q;
+        }
+
+        private static IOrderedQueryable<MenuItem> ApplySort(IQueryable<MenuItem> q, string? sort, string? dir)
+        {
+            var desc = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase);
+            IOrderedQueryable<MenuItem> o = (sort ?? "").ToLower() switch
+            {
+                "title" => desc ? q.OrderByDescending(m => m.Title) : q.OrderBy(m => m.Title),
+                "path" => desc ? q.OrderByDescending(m => m.Controller) : q.OrderBy(m => m.Controller),
+                "permissioncode" => desc ? q.OrderByDescending(m => m.PermissionCode) : q.OrderBy(m => m.PermissionCode),
+                "isactive" => desc ? q.OrderByDescending(m => m.IsActive) : q.OrderBy(m => m.IsActive),
+                _ => desc ? q.OrderByDescending(m => m.SortOrder) : q.OrderBy(m => m.SortOrder)
+            };
+            return o.ThenBy(m => m.Id);
         }
 
         // ---------- CREATE ----------
@@ -102,24 +181,19 @@ namespace SuperShopManagement.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------- SHOW / HIDE ----------
+        // ---------- SHOW / HIDE (grid calls this with fetch) ----------
         [HttpPost, ValidateAntiForgeryToken, HasPermission("Menu.Manage")]
         public async Task<IActionResult> Toggle(int id)
         {
             var m = await _db.MenuItems.FindAsync(id);
-            if (m == null) return NotFound();
+            if (m == null) return Json(new { ok = false, message = "Menu item not found." });
 
             if (m.Controller == "Menu")
-            {
-                TempData["Error"] = "The Menu Manager link cannot be hidden.";
-            }
-            else
-            {
-                m.IsActive = !m.IsActive;
-                await _db.SaveChangesAsync();
-                TempData["Success"] = $"'{m.Title}' is now {(m.IsActive ? "visible" : "hidden")}.";
-            }
-            return RedirectToAction(nameof(Index));
+                return Json(new { ok = false, message = "The Menu Manager link cannot be hidden." });
+
+            m.IsActive = !m.IsActive;
+            await _db.SaveChangesAsync();
+            return Json(new { ok = true, message = $"'{m.Title}' is now {(m.IsActive ? "visible" : "hidden")}." });
         }
 
         // ---------- DELETE ----------
@@ -127,19 +201,14 @@ namespace SuperShopManagement.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             var m = await _db.MenuItems.FindAsync(id);
-            if (m == null) return NotFound();
+            if (m == null) return Json(new { ok = false, message = "Menu item not found." });
 
             if (m.Controller == "Menu")
-            {
-                TempData["Error"] = "The Menu Manager link cannot be deleted.";
-            }
-            else
-            {
-                _db.MenuItems.Remove(m);
-                await _db.SaveChangesAsync();
-                TempData["Success"] = $"'{m.Title}' was deleted.";
-            }
-            return RedirectToAction(nameof(Index));
+                return Json(new { ok = false, message = "The Menu Manager link cannot be deleted." });
+
+            _db.MenuItems.Remove(m);
+            await _db.SaveChangesAsync();
+            return Json(new { ok = true, message = $"'{m.Title}' was deleted." });
         }
 
         // ---------- helpers ----------

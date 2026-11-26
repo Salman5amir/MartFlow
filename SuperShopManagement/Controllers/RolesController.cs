@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using SuperShopManagement.Helpers;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuperShopManagement.Data;
 using SuperShopManagement.Models;
@@ -16,23 +17,98 @@ namespace SuperShopManagement.Controllers
             _db = db;
         }
 
-        // ---------- LIST ----------
-        public async Task<IActionResult> Index()
+        // ---------- LIST (grid loads its own data) ----------
+        public IActionResult Index() => View();
+
+        [HttpGet]
+        public async Task<IActionResult> GetData(string? search, string? sort, string? dir,
+                                                 int page = 1, int size = 10)
         {
-            var roles = await _db.UserRoles
-                .OrderBy(r => r.RoleName)
-                .Select(r => new RoleListItem
+            size = Math.Clamp(size, 1, 100);
+            var query = BuildQuery(search);
+
+            var total = await query.CountAsync();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+            page = Math.Clamp(page, 1, lastPage);
+
+            var rows = await ApplySort(query, sort, dir)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(r => new
                 {
-                    Id = r.Id,
-                    RoleName = r.RoleName,
-                    Description = r.Description,
-                    IsActive = r.IsActive,
-                    UserCount = r.Users.Count,
-                    PermissionCount = r.RolePermissions.Count
+                    id = r.Id,
+                    roleName = r.RoleName,
+                    description = r.Description,
+                    userCount = r.Users.Count,
+                    permissionCount = r.RolePermissions.Count,
+                    isActive = r.IsActive
                 })
                 .ToListAsync();
 
-            return View(roles);
+            return Json(new { last_page = lastPage, last_row = total, data = rows });
+        }
+
+        private static readonly string[] ExportHeaders = { "Role", "Description", "Users", "Permissions", "Status" };
+
+        private async Task<List<string?[]>> LoadExportRows(string? search, string? sort, string? dir)
+        {
+            var list = await ApplySort(BuildQuery(search), sort, dir)
+                .Take(50000)
+                .Select(r => new {
+                    r.RoleName,
+                    r.Description,
+                    Users = r.Users.Count,
+                    Perms = r.RolePermissions.Count,
+                    r.IsActive
+                })
+                .ToListAsync();
+
+            return list.Select(r => new string?[]
+            {
+                r.RoleName, r.Description, r.Users.ToString(), r.Perms.ToString(),
+                r.IsActive ? "Active" : "Inactive"
+            }).ToList();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportExcel(string? search, string? sort, string? dir)
+        {
+            var rows = await LoadExportRows(search, sort, dir);
+            return File(ExportHelper.ToExcel("Roles", ExportHeaders, rows),
+                ExportHelper.ExcelContentType, $"roles-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportPdf(string? search, string? sort, string? dir)
+        {
+            var rows = await LoadExportRows(search, sort, dir);
+            return File(ExportHelper.ToPdf("Roles", ExportHeaders, rows),
+                "application/pdf", $"roles-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
+        }
+
+        private IQueryable<UserRole> BuildQuery(string? search)
+        {
+            var q = _db.UserRoles.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                q = q.Where(r => r.RoleName.ToLower().Contains(s) || (r.Description != null && r.Description.ToLower().Contains(s)));
+            }
+            return q;
+        }
+
+        private static IOrderedQueryable<UserRole> ApplySort(IQueryable<UserRole> q, string? sort, string? dir)
+        {
+            var desc = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase);
+            IOrderedQueryable<UserRole> o = (sort ?? "").ToLower() switch
+            {
+                "description" => desc ? q.OrderByDescending(r => r.Description) : q.OrderBy(r => r.Description),
+                "usercount" => desc ? q.OrderByDescending(r => r.Users.Count) : q.OrderBy(r => r.Users.Count),
+                "permissioncount" => desc ? q.OrderByDescending(r => r.RolePermissions.Count) : q.OrderBy(r => r.RolePermissions.Count),
+                "isactive" => desc ? q.OrderByDescending(r => r.IsActive) : q.OrderBy(r => r.IsActive),
+                _ => desc ? q.OrderByDescending(r => r.RoleName) : q.OrderBy(r => r.RoleName)
+            };
+            return o.ThenBy(r => r.Id);
         }
 
         // ---------- CREATE ----------

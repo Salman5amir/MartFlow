@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuperShopManagement.Data;
+using SuperShopManagement.Helpers;
 using SuperShopManagement.Models;
 using SuperShopManagement.Security;
 
@@ -9,7 +10,7 @@ namespace SuperShopManagement.Controllers
     [HasPermission("Products.View")]
     public class ProductsController : Controller
     {
-        private const int PageSize = 10;
+        private const int MaxExportRows = 50000;
         private readonly AppDbContext _db;
 
         public ProductsController(AppDbContext db)
@@ -17,48 +18,98 @@ namespace SuperShopManagement.Controllers
             _db = db;
         }
 
-        // ---------- LIST (server-side pagination, search, category filter, low-stock filter) ----------
-        public async Task<IActionResult> Index(string? search, int? categoryId, bool lowStock = false, int page = 1)
+        // ---------- PAGE ----------
+        public async Task<IActionResult> Index()
         {
-            var query = _db.Products.Include(p => p.Category).AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var s = search.Trim().ToLower();
-                query = query.Where(p => p.Name.ToLower().Contains(s)
-                                      || (p.Barcode != null && p.Barcode.ToLower().Contains(s)));
-            }
-
-            if (categoryId.HasValue && categoryId.Value > 0)
-                query = query.Where(p => p.CategoryId == categoryId.Value);
-
-            if (lowStock)
-                query = query.Where(p => p.StockQuantity <= p.ReorderLevel);
-
-            var total = await query.CountAsync();
-            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
-            page = Math.Clamp(page, 1, totalPages);
-
-            var items = await query
-                .OrderBy(p => p.Name).ThenBy(p => p.Id)
-                .Skip((page - 1) * PageSize)
-                .Take(PageSize)
-                .ToListAsync();
-
             return View(new ProductListViewModel
             {
-                Search = search,
-                CategoryId = categoryId,
-                LowStock = lowStock,
-                Categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync(),
-                Result = new PagedResult<Product>
-                {
-                    Items = items,
-                    Page = page,
-                    PageSize = PageSize,
-                    TotalCount = total
-                }
+                Categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync()
             });
+        }
+
+        // ---------- GRID DATA ----------
+        [HttpGet]
+        public async Task<IActionResult> GetData(string? search, int? categoryId, bool lowStock = false,
+                                                 string? sort = null, string? dir = null,
+                                                 int page = 1, int size = 10)
+        {
+            size = Math.Clamp(size, 1, 100);
+            var query = BuildQuery(search, categoryId, lowStock);
+
+            var total = await query.CountAsync();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+            page = Math.Clamp(page, 1, lastPage);
+
+            var rows = await ApplySort(query, sort, dir)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(p => new
+                {
+                    id = p.Id,
+                    name = p.Name,
+                    barcode = p.Barcode,
+                    category = p.Category!.Name,
+                    costPrice = p.CostPrice,
+                    sellPrice = p.SellPrice,
+                    stockQuantity = p.StockQuantity,
+                    unit = p.Unit,
+                    reorderLevel = p.ReorderLevel,
+                    isLow = p.StockQuantity <= p.ReorderLevel,
+                    isActive = p.IsActive
+                })
+                .ToListAsync();
+
+            return Json(new { last_page = lastPage, last_row = total, data = rows });
+        }
+
+        // ---------- EXPORT ----------
+        // Prices are written without the taka symbol so the PDF font never breaks.
+        private static readonly string[] ExportHeaders =
+            { "Product", "Barcode", "Category", "Cost (Tk)", "Price (Tk)", "Stock", "Unit", "Status" };
+
+        private async Task<List<string?[]>> LoadExportRows(string? search, int? categoryId, bool lowStock,
+                                                           string? sort, string? dir)
+        {
+            var list = await ApplySort(BuildQuery(search, categoryId, lowStock), sort, dir)
+                .Take(MaxExportRows)
+                .Select(p => new
+                {
+                    p.Name,
+                    p.Barcode,
+                    Category = p.Category!.Name,
+                    p.CostPrice,
+                    p.SellPrice,
+                    p.StockQuantity,
+                    p.Unit,
+                    p.IsActive
+                })
+                .ToListAsync();
+
+            return list.Select(p => new string?[]
+            {
+                p.Name, p.Barcode, p.Category,
+                p.CostPrice.ToString("N2"), p.SellPrice.ToString("N2"),
+                p.StockQuantity.ToString(), p.Unit,
+                p.IsActive ? "Active" : "Inactive"
+            }).ToList();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportExcel(string? search, int? categoryId, bool lowStock = false,
+                                                     string? sort = null, string? dir = null)
+        {
+            var rows = await LoadExportRows(search, categoryId, lowStock, sort, dir);
+            var bytes = ExportHelper.ToExcel("Products", ExportHeaders, rows);
+            return File(bytes, ExportHelper.ExcelContentType, $"products-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportPdf(string? search, int? categoryId, bool lowStock = false,
+                                                   string? sort = null, string? dir = null)
+        {
+            var rows = await LoadExportRows(search, categoryId, lowStock, sort, dir);
+            var bytes = ExportHelper.ToPdf("Products", ExportHeaders, rows);
+            return File(bytes, "application/pdf", $"products-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
         }
 
         // ---------- CREATE ----------
@@ -104,7 +155,7 @@ namespace SuperShopManagement.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------- EDIT (stock is NOT edited here; purchases and sales will change it) ----------
+        // ---------- EDIT ----------
         [HttpGet, HasPermission("Products.Manage")]
         public async Task<IActionResult> Edit(int id)
         {
@@ -162,21 +213,54 @@ namespace SuperShopManagement.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------- ACTIVATE / DEACTIVATE ----------
+        // ---------- ACTIVATE / DEACTIVATE (grid calls this with fetch) ----------
         [HttpPost, ValidateAntiForgeryToken, HasPermission("Products.Manage")]
-        public async Task<IActionResult> ToggleActive(int id, string? search, int? categoryId, bool lowStock = false, int page = 1)
+        public async Task<IActionResult> ToggleStatus(int id)
         {
             var p = await _db.Products.FindAsync(id);
-            if (p == null) return NotFound();
+            if (p == null) return Json(new { ok = false, message = "Product not found." });
 
             p.IsActive = !p.IsActive;
             await _db.SaveChangesAsync();
-            TempData["Success"] = $"'{p.Name}' is now {(p.IsActive ? "active" : "inactive")}.";
-
-            return RedirectToAction(nameof(Index), new { search, categoryId, lowStock, page });
+            return Json(new { ok = true, message = $"'{p.Name}' is now {(p.IsActive ? "active" : "inactive")}." });
         }
 
-        // ---------- helper: active categories, plus the product's current one ----------
+        // ---------- helpers ----------
+        private IQueryable<Product> BuildQuery(string? search, int? categoryId, bool lowStock)
+        {
+            var query = _db.Products.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(p => p.Name.ToLower().Contains(s)
+                                      || (p.Barcode != null && p.Barcode.ToLower().Contains(s)));
+            }
+            if (categoryId.HasValue && categoryId.Value > 0)
+                query = query.Where(p => p.CategoryId == categoryId.Value);
+            if (lowStock)
+                query = query.Where(p => p.StockQuantity <= p.ReorderLevel);
+
+            return query;
+        }
+
+        private static IOrderedQueryable<Product> ApplySort(IQueryable<Product> q, string? sort, string? dir)
+        {
+            var desc = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase);
+
+            IOrderedQueryable<Product> ordered = (sort ?? "").ToLower() switch
+            {
+                "barcode" => desc ? q.OrderByDescending(p => p.Barcode) : q.OrderBy(p => p.Barcode),
+                "category" => desc ? q.OrderByDescending(p => p.Category!.Name) : q.OrderBy(p => p.Category!.Name),
+                "costprice" => desc ? q.OrderByDescending(p => p.CostPrice) : q.OrderBy(p => p.CostPrice),
+                "sellprice" => desc ? q.OrderByDescending(p => p.SellPrice) : q.OrderBy(p => p.SellPrice),
+                "stockquantity" => desc ? q.OrderByDescending(p => p.StockQuantity) : q.OrderBy(p => p.StockQuantity),
+                "isactive" => desc ? q.OrderByDescending(p => p.IsActive) : q.OrderBy(p => p.IsActive),
+                _ => desc ? q.OrderByDescending(p => p.Name) : q.OrderBy(p => p.Name)
+            };
+            return ordered.ThenBy(p => p.Id);
+        }
+
         private Task<List<Category>> LoadCategories(int? currentId) =>
             _db.Categories
                .Where(c => c.IsActive || (currentId.HasValue && c.Id == currentId.Value))

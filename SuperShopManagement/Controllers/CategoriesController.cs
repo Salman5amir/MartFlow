@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SuperShopManagement.Data;
+using SuperShopManagement.Helpers;
 using SuperShopManagement.Models;
 using SuperShopManagement.Security;
 
@@ -16,13 +17,64 @@ namespace SuperShopManagement.Controllers
             _db = db;
         }
 
-        public async Task<IActionResult> Index()
+        public IActionResult Index() => View();
+
+        [HttpGet]
+        public async Task<IActionResult> GetData(string? search, string? sort, string? dir,
+                                                 int page = 1, int size = 10)
         {
-            var list = await _db.Categories
-                .Include(c => c.Products)
-                .OrderBy(c => c.Name)
+            size = Math.Clamp(size, 1, 100);
+            var query = BuildQuery(search);
+
+            var total = await query.CountAsync();
+            var lastPage = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+            page = Math.Clamp(page, 1, lastPage);
+
+            var rows = await ApplySort(query, sort, dir)
+                .Skip((page - 1) * size)
+                .Take(size)
+                .Select(c => new
+                {
+                    id = c.Id,
+                    name = c.Name,
+                    description = c.Description,
+                    productCount = c.Products.Count,
+                    isActive = c.IsActive
+                })
                 .ToListAsync();
-            return View(list);
+
+            return Json(new { last_page = lastPage, last_row = total, data = rows });
+        }
+
+        private static readonly string[] ExportHeaders = { "Category", "Description", "Products", "Status" };
+
+        private async Task<List<string?[]>> LoadExportRows(string? search, string? sort, string? dir)
+        {
+            var list = await ApplySort(BuildQuery(search), sort, dir)
+                .Take(50000)
+                .Select(c => new { c.Name, c.Description, Count = c.Products.Count, c.IsActive })
+                .ToListAsync();
+
+            return list.Select(c => new string?[]
+            {
+                c.Name, c.Description, c.Count.ToString(), c.IsActive ? "Active" : "Inactive"
+            }).ToList();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportExcel(string? search, string? sort, string? dir)
+        {
+            var rows = await LoadExportRows(search, sort, dir);
+            return File(ExportHelper.ToExcel("Categories", ExportHeaders, rows),
+                ExportHelper.ExcelContentType, $"categories-{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportPdf(string? search, string? sort, string? dir)
+        {
+            var rows = await LoadExportRows(search, sort, dir);
+            return File(ExportHelper.ToPdf("Categories", ExportHeaders, rows),
+                "application/pdf", $"categories-{DateTime.Now:yyyyMMdd-HHmm}.pdf");
         }
 
         [HttpGet, HasPermission("Products.Manage")]
@@ -82,6 +134,30 @@ namespace SuperShopManagement.Controllers
 
             TempData["Success"] = $"Category '{c.Name}' was updated.";
             return RedirectToAction(nameof(Index));
+        }
+
+        private IQueryable<Category> BuildQuery(string? search)
+        {
+            var q = _db.Categories.AsQueryable();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                q = q.Where(c => c.Name.ToLower().Contains(s) || (c.Description != null && c.Description.ToLower().Contains(s)));
+            }
+            return q;
+        }
+
+        private static IOrderedQueryable<Category> ApplySort(IQueryable<Category> q, string? sort, string? dir)
+        {
+            var desc = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase);
+            IOrderedQueryable<Category> o = (sort ?? "").ToLower() switch
+            {
+                "description" => desc ? q.OrderByDescending(c => c.Description) : q.OrderBy(c => c.Description),
+                "productcount" => desc ? q.OrderByDescending(c => c.Products.Count) : q.OrderBy(c => c.Products.Count),
+                "isactive" => desc ? q.OrderByDescending(c => c.IsActive) : q.OrderBy(c => c.IsActive),
+                _ => desc ? q.OrderByDescending(c => c.Name) : q.OrderBy(c => c.Name)
+            };
+            return o.ThenBy(c => c.Id);
         }
     }
 }
