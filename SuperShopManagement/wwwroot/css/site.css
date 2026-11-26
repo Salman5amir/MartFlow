@@ -464,3 +464,34 @@ html, body {
 .pagination .page-item.disabled .page-link {
     color: #9ca3af;
 }
+
+/* ---------- Tabulator grid ---------- */
+.tabulator {
+    border: 0;
+    font-size: .92rem;
+    background: transparent;
+}
+
+    .tabulator .tabulator-header {
+        background: transparent;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+        .tabulator .tabulator-header .tabulator-col {
+            background: transparent;
+        }
+
+    .tabulator .tabulator-footer {
+        background: transparent;
+        border-top: 1px solid #e5e7eb;
+    }
+
+        .tabulator .tabulator-footer .tabulator-page.active {
+            background: var(--brand-1);
+            border-color: var(--brand-1);
+            color: #fff;
+        }
+
+.tabulator-row.tabulator-selectable:hover {
+    background-color: #ecfdf5;
+}
