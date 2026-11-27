@@ -43,6 +43,15 @@ namespace SuperShopManagement.Models
         [Display(Name = "Active")]
         public bool IsActive { get; set; } = true;
 
+        // ----- image -----
+        public string? ImageUrl { get; set; }
+
+        [Display(Name = "Product image")]
+        public IFormFile? ImageFile { get; set; }
+
+        [Display(Name = "Remove current image")]
+        public bool RemoveImage { get; set; }
+
         public List<Category> Categories { get; set; } = new();
     }
 

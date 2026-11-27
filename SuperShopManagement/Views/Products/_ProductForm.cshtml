@@ -1,9 +1,10 @@
 ﻿@model SuperShopManagement.Models.ProductFormViewModel
 @{
     var isNew = Model.Id == 0;
+    var hasImage = !string.IsNullOrEmpty(Model.ImageUrl);
 }
 
-<form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post" enctype="multipart/form-data">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
     <input type="hidden" asp-for="Id" />
 
@@ -73,6 +74,38 @@
         </div>
     </div>
 
+    <div class="mb-3">
+        <label asp-for="ImageFile" class="form-label fw-semibold"></label>
+        <div class="d-flex align-items-center gap-3">
+            <div class="img-preview" id="previewBox">
+                @if (hasImage)
+                {
+                    <img id="previewImg" src="@Model.ImageUrl" alt="Product image" />
+                }
+                else
+                {
+                    <img id="previewImg" alt="" style="display:none" />
+                    <i class="bi bi-image" id="previewIcon"></i>
+                }
+            </div>
+            <div class="flex-grow-1">
+                <input asp-for="ImageFile" class="form-control" type="file"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <div class="form-text">JPG, PNG or WEBP, maximum 2 MB. A square photo looks best.</div>
+                <span asp-validation-for="ImageFile" class="text-danger small"></span>
+            </div>
+        </div>
+
+        @if (hasImage)
+        {
+            <input type="hidden" asp-for="ImageUrl" />
+            <div class="form-check mt-2">
+                <input asp-for="RemoveImage" class="form-check-input" />
+                <label asp-for="RemoveImage" class="form-check-label"></label>
+            </div>
+        }
+    </div>
+
     <div class="form-check mb-4">
         <input asp-for="IsActive" class="form-check-input" />
         <label asp-for="IsActive" class="form-check-label"></label>
@@ -81,3 +114,26 @@
     <button type="submit" class="btn btn-brand px-4">@(isNew ? "Create product" : "Save changes")</button>
     <a asp-action="Index" class="btn btn-light ms-2">Cancel</a>
 </form>
+
+<script>
+    // Show a preview as soon as a file is chosen, and warn early about big files
+    (function () {
+        const input = document.getElementById("ImageFile");
+        const img = document.getElementById("previewImg");
+        const icon = document.getElementById("previewIcon");
+        if (!input) return;
+
+        input.addEventListener("change", function () {
+            const file = input.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                alert("This image is larger than 2 MB. Please choose a smaller one.");
+                input.value = "";
+                return;
+            }
+            img.src = URL.createObjectURL(file);
+            img.style.display = "block";
+            if (icon) icon.style.display = "none";
+        });
+    })();
+</script>

@@ -21,6 +21,9 @@ namespace SuperShopManagement.Models
         public int StockQuantity { get; set; }
         public int ReorderLevel { get; set; } = 10;
 
+        [MaxLength(255)]
+        public string? ImageUrl { get; set; }
+
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

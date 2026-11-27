@@ -12,10 +12,12 @@ namespace SuperShopManagement.Controllers
     {
         private const int MaxExportRows = 50000;
         private readonly AppDbContext _db;
+        private readonly IWebHostEnvironment _env;
 
-        public ProductsController(AppDbContext db)
+        public ProductsController(AppDbContext db, IWebHostEnvironment env)
         {
             _db = db;
+            _env = env;
         }
 
         // ---------- PAGE ----------
@@ -46,6 +48,7 @@ namespace SuperShopManagement.Controllers
                 .Select(p => new
                 {
                     id = p.Id,
+                    imageUrl = p.ImageUrl,
                     name = p.Name,
                     barcode = p.Barcode,
                     category = p.Category!.Name,
@@ -63,7 +66,6 @@ namespace SuperShopManagement.Controllers
         }
 
         // ---------- EXPORT ----------
-        // Prices are written without the taka symbol so the PDF font never breaks.
         private static readonly string[] ExportHeaders =
             { "Product", "Barcode", "Category", "Cost (Tk)", "Price (Tk)", "Stock", "Unit", "Status" };
 
@@ -136,6 +138,20 @@ namespace SuperShopManagement.Controllers
                 return View(model);
             }
 
+            // Save the image only after everything else is valid
+            string? imageUrl = null;
+            if (model.ImageFile is { Length: > 0 })
+            {
+                var (url, error) = await ImageHelper.SaveProductImageAsync(model.ImageFile, _env.WebRootPath);
+                if (error != null)
+                {
+                    ModelState.AddModelError(nameof(model.ImageFile), error);
+                    model.Categories = await LoadCategories(null);
+                    return View(model);
+                }
+                imageUrl = url;
+            }
+
             var product = new Product
             {
                 Name = model.Name.Trim(),
@@ -146,7 +162,8 @@ namespace SuperShopManagement.Controllers
                 SellPrice = model.SellPrice,
                 StockQuantity = model.StockQuantity,
                 ReorderLevel = model.ReorderLevel,
-                IsActive = model.IsActive
+                IsActive = model.IsActive,
+                ImageUrl = imageUrl
             };
             _db.Products.Add(product);
             await _db.SaveChangesAsync();
@@ -174,6 +191,7 @@ namespace SuperShopManagement.Controllers
                 StockQuantity = p.StockQuantity,
                 ReorderLevel = p.ReorderLevel,
                 IsActive = p.IsActive,
+                ImageUrl = p.ImageUrl,
                 Categories = await LoadCategories(p.CategoryId)
             });
         }
@@ -195,8 +213,30 @@ namespace SuperShopManagement.Controllers
             if (!ModelState.IsValid)
             {
                 model.StockQuantity = p.StockQuantity;
+                model.ImageUrl = p.ImageUrl;
                 model.Categories = await LoadCategories(p.CategoryId);
                 return View(model);
+            }
+
+            if (model.ImageFile is { Length: > 0 })
+            {
+                var (url, error) = await ImageHelper.SaveProductImageAsync(model.ImageFile, _env.WebRootPath);
+                if (error != null)
+                {
+                    ModelState.AddModelError(nameof(model.ImageFile), error);
+                    model.StockQuantity = p.StockQuantity;
+                    model.ImageUrl = p.ImageUrl;
+                    model.Categories = await LoadCategories(p.CategoryId);
+                    return View(model);
+                }
+
+                ImageHelper.DeleteProductImage(p.ImageUrl, _env.WebRootPath);   // remove the old file
+                p.ImageUrl = url;
+            }
+            else if (model.RemoveImage)
+            {
+                ImageHelper.DeleteProductImage(p.ImageUrl, _env.WebRootPath);
+                p.ImageUrl = null;
             }
 
             p.Name = model.Name.Trim();
@@ -213,7 +253,7 @@ namespace SuperShopManagement.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------- ACTIVATE / DEACTIVATE (grid calls this with fetch) ----------
+        // ---------- ACTIVATE / DEACTIVATE ----------
         [HttpPost, ValidateAntiForgeryToken, HasPermission("Products.Manage")]
         public async Task<IActionResult> ToggleStatus(int id)
         {

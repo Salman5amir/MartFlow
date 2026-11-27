@@ -8,3 +8,6 @@ obj/
 *.dll
 *.exe
 *.pdb
+
+# Uploaded product images
+SuperShopManagement/wwwroot/uploads/
