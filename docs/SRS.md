@@ -34,6 +34,7 @@
 | FR-22 | The system shall provide an online storefront for customers.                                                           | Planned |
 | FR-23 | The system shall support delivery assignment and order tracking for both company and customer.                         | Planned |
 | FR-24 | The system shall provide an AI chatbot (Gemini) that answers shop questions.                                           | Planned |
+| FR-25 | The system shall display the company name (MartFlow) in the interface and on invoices.                                 | Done    |
 
 ## 3. Non-functional requirements
 

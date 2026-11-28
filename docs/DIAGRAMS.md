@@ -1,4 +1,4 @@
-# Diagrams
+# Diagrams: MartFlow
 
 ## 1. Entity Relationship Diagram
 
@@ -8,6 +8,10 @@ erDiagram
     USER_ROLE ||--o{ USER : "is assigned to"
     USER_ROLE ||--o{ ROLE_PERMISSION : has
     PERMISSION ||--o{ ROLE_PERMISSION : "is granted by"
+    CATEGORY ||--o{ PRODUCT : groups
+    USER ||--o{ ORDER : "serves as cashier"
+    ORDER ||--|{ ORDER_ITEM : contains
+    PRODUCT ||--o{ ORDER_ITEM : "is sold in"
 
     COMPANY {
         int Id PK
@@ -56,9 +60,61 @@ erDiagram
         int SortOrder
         bool IsActive
     }
+    CATEGORY {
+        int Id PK
+        string Name UK
+        string Description
+        bool IsActive
+    }
+    PRODUCT {
+        int Id PK
+        string Name
+        string Barcode UK
+        string Unit
+        decimal CostPrice
+        decimal SellPrice
+        int StockQuantity
+        int ReorderLevel
+        string ImageUrl
+        bool IsActive
+        datetime CreatedAt
+        int CategoryId FK
+    }
+    ORDER {
+        int Id PK
+        string InvoiceNo UK
+        datetime OrderDate
+        string Channel
+        string Status
+        string CustomerName
+        string CustomerPhone
+        decimal SubTotal
+        decimal Discount
+        decimal Total
+        decimal PaidAmount
+        string PaymentMethod
+        string Notes
+        int CashierId FK
+        datetime CancelledAt
+        string CancelReason
+    }
+    ORDER_ITEM {
+        int Id PK
+        int OrderId FK
+        int ProductId FK
+        string ProductName
+        decimal UnitPrice
+        decimal UnitCost
+        int Quantity
+        decimal LineTotal
+    }
 ```
 
-`MENU_ITEM.PermissionCode` refers to `PERMISSION.Code` by value (not a foreign key), so a menu link can be shown only to roles holding that permission.
+Notes:
+
+- `MENU_ITEM.PermissionCode` refers to `PERMISSION.Code` by value (not a foreign key), so a menu link is shown only to roles holding that permission.
+- `ORDER_ITEM` copies the product name, price and cost at the time of sale, so old invoices never change when a product changes.
+- `ORDER.Channel` is `POS` today. Online orders will use the same table later.
 
 ## 2. Use Case Diagram
 
@@ -70,16 +126,22 @@ flowchart LR
     Manager([Manager])
     Admin([Admin])
 
-    subgraph System[Super Shop Management System]
+    subgraph System[MartFlow]
         UC1(Register account)
         UC2(Login / Logout)
         UC3(View dashboard)
         UC4(View users)
         UC5(Create / edit / deactivate users)
-        UC6(View roles)
-        UC7(Create roles and set permissions)
-        UC8(Manage sidebar menu)
-        UC9(Open admin panel)
+        UC6(Manage roles and permissions)
+        UC7(Manage sidebar menu)
+        UC8(Open admin panel)
+        UC9(View products and categories)
+        UC10(Manage products and categories)
+        UC11(Make a sale at the POS counter)
+        UC12(View own orders and invoices)
+        UC13(View all orders)
+        UC14(Cancel a sale)
+        UC15(Export tables to Excel / PDF)
     end
 
     Guest --> UC1
@@ -88,10 +150,18 @@ flowchart LR
     Customer --> UC3
     Cashier --> UC2
     Cashier --> UC3
+    Cashier --> UC9
+    Cashier --> UC11
+    Cashier --> UC12
     Manager --> UC2
     Manager --> UC3
     Manager --> UC4
-    Manager --> UC6
+    Manager --> UC9
+    Manager --> UC10
+    Manager --> UC11
+    Manager --> UC13
+    Manager --> UC14
+    Manager --> UC15
     Admin --> UC2
     Admin --> UC3
     Admin --> UC4
@@ -100,9 +170,14 @@ flowchart LR
     Admin --> UC7
     Admin --> UC8
     Admin --> UC9
+    Admin --> UC10
+    Admin --> UC11
+    Admin --> UC13
+    Admin --> UC14
+    Admin --> UC15
 ```
 
-Permissions are editable from the Roles screen, so this diagram shows the default setup.
+Permissions are editable from the Roles screen, so this diagram shows the default setup. Any role holding the "view" permission of a screen can also export that screen's table.
 
 ## 3. Class Diagram
 
@@ -151,6 +226,44 @@ classDiagram
         +int SortOrder
         +bool IsActive
     }
+    class Category {
+        +int Id
+        +string Name
+        +string Description
+        +bool IsActive
+    }
+    class Product {
+        +int Id
+        +string Name
+        +string Barcode
+        +string Unit
+        +decimal CostPrice
+        +decimal SellPrice
+        +int StockQuantity
+        +int ReorderLevel
+        +string ImageUrl
+        +bool IsActive
+    }
+    class Order {
+        +int Id
+        +string InvoiceNo
+        +DateTime OrderDate
+        +string Channel
+        +string Status
+        +decimal SubTotal
+        +decimal Discount
+        +decimal Total
+        +decimal PaidAmount
+        +string PaymentMethod
+    }
+    class OrderItem {
+        +int Id
+        +string ProductName
+        +decimal UnitPrice
+        +decimal UnitCost
+        +int Quantity
+        +decimal LineTotal
+    }
     class AccountController {
         +Login()
         +Register()
@@ -159,22 +272,63 @@ classDiagram
     }
     class UsersController {
         +Index()
+        +GetData()
         +Create()
         +Edit()
-        +ToggleActive()
+        +ToggleStatus()
+        +ExportExcel()
+        +ExportPdf()
     }
     class RolesController {
         +Index()
+        +GetData()
         +Create()
         +Edit()
         +Permissions()
     }
     class MenuController {
         +Index()
+        +GetData()
         +Create()
         +Edit()
         +Toggle()
         +Delete()
+    }
+    class ProductsController {
+        +Index()
+        +GetData()
+        +Create()
+        +Edit()
+        +ToggleStatus()
+        +ExportExcel()
+        +ExportPdf()
+    }
+    class CategoriesController {
+        +Index()
+        +GetData()
+        +Create()
+        +Edit()
+    }
+    class PosController {
+        +Index()
+        +SearchProducts()
+        +Checkout()
+    }
+    class OrdersController {
+        +Index()
+        +GetData()
+        +Invoice()
+        +Cancel()
+        +ExportExcel()
+        +ExportPdf()
+    }
+    class ExportHelper {
+        +ToExcel()
+        +ToPdf()
+    }
+    class ImageHelper {
+        +SaveProductImageAsync()
+        +DeleteProductImage()
     }
     class AppDbContext
 
@@ -182,14 +336,23 @@ classDiagram
     UserRole "1" --> "*" User
     UserRole "1" --> "*" RolePermission
     Permission "1" --> "*" RolePermission
+    Category "1" --> "*" Product
+    User "1" --> "*" Order : cashier
+    Order "1" --> "*" OrderItem
+    Product "1" --> "*" OrderItem
+
     AccountController ..> AppDbContext
     UsersController ..> AppDbContext
     RolesController ..> AppDbContext
     MenuController ..> AppDbContext
-    AppDbContext o-- User
-    AppDbContext o-- UserRole
-    AppDbContext o-- Permission
-    AppDbContext o-- MenuItem
+    ProductsController ..> AppDbContext
+    CategoriesController ..> AppDbContext
+    PosController ..> AppDbContext
+    OrdersController ..> AppDbContext
+    UsersController ..> ExportHelper
+    ProductsController ..> ExportHelper
+    OrdersController ..> ExportHelper
+    ProductsController ..> ImageHelper
 ```
 
 ## 4. Sequence Diagram: Login
@@ -216,7 +379,39 @@ sequenceDiagram
     end
 ```
 
-## 5. Activity Diagram: Request authorization
+## 5. Sequence Diagram: POS checkout
+
+```mermaid
+sequenceDiagram
+    actor C as Cashier
+    participant B as Browser (POS screen)
+    participant P as PosController
+    participant D as Database
+
+    C->>B: Add products, discount, payment
+    B->>P: POST /Pos/Checkout (product ids and quantities only)
+    P->>D: Load prices of the active products
+    P->>P: Calculate subtotal, discount, total (server side)
+    alt Invalid cart, discount or payment
+        P-->>B: Error message
+    else Valid
+        P->>D: Begin transaction
+        loop Each product
+            P->>D: Reduce stock only if stock is enough
+            alt Not enough stock
+                P->>D: Roll back
+                P-->>B: "Not enough stock" message
+            end
+        end
+        P->>D: Save order and order items
+        P->>D: Set invoice number INV-000000
+        P->>D: Commit
+        P-->>B: Order id and change
+        B->>B: Open invoice page
+    end
+```
+
+## 6. Activity Diagram: Request authorization
 
 ```mermaid
 flowchart TD
@@ -227,4 +422,20 @@ flowchart TD
     D -- Yes --> E{Admin or has the permission claim?}
     E -- Yes --> G
     E -- No --> F[Show Access Denied]
+```
+
+## 7. Activity Diagram: Server-side grid
+
+```mermaid
+flowchart TD
+    A([User opens a table page]) --> B[Tabulator requests page 1]
+    B --> C[Server applies search, filters and sort]
+    C --> D[Server counts matching rows]
+    D --> E[Server returns only one page of rows plus the total]
+    E --> F[Browser draws the rows and page buttons]
+    F --> G{User action}
+    G -- Change page or sort --> B
+    G -- Search or filter --> B
+    G -- Excel or PDF --> H[Server exports ALL matching rows]
+    H --> I([File downloads])
 ```

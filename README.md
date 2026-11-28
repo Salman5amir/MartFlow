@@ -1,8 +1,8 @@
-# Super Shop Management System
+# MartFlow
 
 A web-based shop management system built for a Software Engineering course project.
-It manages staff, roles, permissions and the navigation menu, and is being extended
-with products, inventory, sales (POS) and reports.
+It manages staff, roles, permissions, products, point-of-sale sales and orders, and is
+being extended with purchases, an online storefront, delivery tracking, reports and an AI chatbot.
 
 ## Tech stack
 
@@ -12,28 +12,51 @@ with products, inventory, sales (POS) and reports.
 | Data access   | Entity Framework Core 10 (Code First, migrations) |
 | Database      | PostgreSQL 18                                     |
 | UI            | Razor views, Bootstrap 5, Bootstrap Icons         |
+| Data grid     | Tabulator 6 (remote pagination and sorting)       |
+| Exports       | ClosedXML (Excel), QuestPDF (PDF)                 |
 | Tools         | Visual Studio, pgAdmin 4, Git, GitHub             |
 
 ## Features completed
 
+**Security**
+
 - Login with hashed passwords, "Remember me", and public registration (always creates a Customer)
-- Authentication and authorization: no page opens by URL without login
-- Role-based and permission-based access control, stored in the database
-- Dynamic sidebar menu stored in the database (add, edit, hide and delete links from a screen)
-- Users module: server-side pagination, search, role filter, create, edit, activate/deactivate
-- Roles and Permissions module: create roles and tick permissions with checkboxes
-- Menu Manager module
-- Input validation, anti-forgery tokens, self-lockout protection
-- Products and Categories modules with search, low-stock filter and server-side pagination
-- POS counter with barcode input, safe stock deduction, printable invoices, orders grid with cancel and stock restore
+- No page opens by URL without login
+- Role-based and permission-based access control, stored in the database and checked on the server
+- Anti-forgery tokens, input validation, self-lockout protection
+
+**Administration**
+
+- Users: create, edit, activate/deactivate, assign roles
+- Roles and Permissions: create roles and tick permissions with checkboxes
+- Menu Manager: add, edit, hide and delete sidebar links from a screen
+- Company settings: name, address, phone, email and logo, shown in the interface and on invoices
+
+**Shop**
+
+- Products and Categories with images, barcodes, reorder level and low-stock filter
+- POS counter with barcode input, discount, payment methods and change calculation
+- Safe stock deduction inside a database transaction (overselling is impossible)
+- Printable invoices; old invoices keep the price and name at the time of sale
+- Orders list with cancel, which restores the stock; cashiers see only their own orders
+
+**Data tables (every table)**
+
+- Tabulator grid
+- Server-side pagination, sorting, search and filters
+- Excel and PDF export of **all** rows matching the current filters
 
 ## Roadmap
 
 - [x] Authentication and authorization
-- [x] Users, Roles and Permissions, Menu Manager
-- [x] Products and Categories
-- [ ] Inventory and Purchases
+- [x] Users, Roles and Permissions, Menu Manager, Company settings
+- [x] Products and Categories, product images
 - [x] Sales (POS) and invoices
+- [x] Grid standard: pagination, Tabulator, Excel and PDF
+- [ ] Inventory and Purchases (add stock)
+- [ ] Online storefront and customer orders
+- [ ] Delivery, map and tracking
+- [ ] AI chatbot (Gemini)
 - [ ] Reports and dashboard
 - [ ] Logging, unit tests, audit log
 
@@ -44,6 +67,7 @@ with products, inventory, sales (POS) and reports.
 - Visual Studio with the ASP.NET and web development workload
 - .NET 10 SDK
 - PostgreSQL 18 and pgAdmin 4
+- An internet connection (Tabulator, icons and fonts load from a CDN)
 
 ### Steps
 
@@ -57,7 +81,11 @@ with products, inventory, sales (POS) and reports.
      }
    }
    ```
-4. Press **F5**. On startup the app applies the migrations and seeds the starter data.
+4. Press **F5**. On startup the app applies the migrations and seeds the starter data
+   (company, roles, permissions, menu, 5 categories, 24 sample products and the demo accounts).
+
+Uploaded images (product photos and the company logo) are stored in `wwwroot/uploads/`,
+which is not in the repository. Products show a placeholder icon until photos are uploaded.
 
 ### Demo accounts (development only)
 
@@ -72,12 +100,15 @@ Change these before any real use.
 ## Project structure
 
 ```
-Controllers/     Web request handling (Account, Users, Roles, Menu, Admin, Home)
+Controllers/     Account, Home, Admin, Users, Roles, Menu, Company,
+                 Products, Categories, Pos, Orders
 Models/          Entities and view models
 Data/            AppDbContext and DbSeeder
+Helpers/         ExportHelper (Excel/PDF), ImageHelper, CompanyInfoService
 Security/        HasPermission attribute
 ViewComponents/  Sidebar menu
 Views/           Razor pages
+wwwroot/js/      grid.js (shared Tabulator setup)
 Migrations/      EF Core database migrations
 docs/            Diagrams, requirements and test cases
 ```
@@ -92,6 +123,9 @@ See [docs/DIAGRAMS.md](docs/DIAGRAMS.md) and [docs/SRS.md](docs/SRS.md).
 - The database password is kept in User Secrets, not in source control.
 - Permission checks run on the server for every protected action.
 - Public registration can only create the Customer role.
+- The server calculates all prices and totals from the database; the browser cannot change a price.
+- Image uploads are checked by extension, size and file content, and stored under random names.
+- Sort columns are whitelisted, and grid output is HTML-escaped.
 
 ## Author
 
