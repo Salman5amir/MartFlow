@@ -1,9 +1,14 @@
-﻿<!DOCTYPE html>
+﻿@inject SuperShopManagement.Helpers.CompanyInfoService CompanyService
+@{
+    var company = await CompanyService.GetAsync();
+}
+
+<!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MartFlow</title>
+    <title>@ViewData["Title"] - @company.Name</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -17,8 +22,17 @@
             <i class="bi bi-upc-scan hero-bg-icon i2"></i>
 
             <div class="d-flex align-items-center gap-3 mb-4">
-                <div class="brand p-0"><i class="bi bi-basket3-fill"></i></div>
-                <span class="fs-4 fw-bold">MartFlow</span>
+                <div class="brand p-0">
+                    @if (!string.IsNullOrEmpty(company.LogoUrl))
+                    {
+                        <img src="@company.LogoUrl" alt="" class="brand-logo" />
+                    }
+                    else
+                    {
+                        <i class="bi bi-basket3-fill"></i>
+                    }
+                </div>
+                <span class="fs-4 fw-bold">@company.Name</span>
             </div>
 
             <h1>Sell faster.<br />Stock smarter.</h1>
@@ -49,7 +63,7 @@
         <div class="auth-panel">
             <div class="auth-card">
                 @RenderBody()
-                <div class="auth-footer">&copy; 2026 MartFlow Management</div>
+                <div class="auth-footer">&copy; 2026 @company.Name</div>
             </div>
         </div>
     </div>

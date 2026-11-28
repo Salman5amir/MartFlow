@@ -52,9 +52,10 @@ namespace SuperShopManagement.Data
                 ("Sales.Create",   "Use the POS counter",          "Sales"),
                 ("Sales.View",     "View orders and invoices",     "Sales"),
                 ("Sales.ViewAll",  "See orders of all cashiers",   "Sales"),
-                ("Sales.Cancel",   "Cancel a completed sale",      "Sales")
-            };
-            foreach (var (code, name, group) in perms)
+				("Sales.Cancel",   "Cancel a completed sale",      "Sales"),
+				("Company.Manage", "Edit company settings",        "Administration")
+			};
+			foreach (var (code, name, group) in perms)
             {
                 if (!db.Permissions.Any(p => p.Code == code))
                     db.Permissions.Add(new Permission { Code = code, Name = name, GroupName = group });
@@ -84,7 +85,8 @@ namespace SuperShopManagement.Data
             EnsureGrant(db, "Admin", "Roles.Manage");
             EnsureGrant(db, "Admin", "Menu.View");
             EnsureGrant(db, "Admin", "Menu.Manage");
-            EnsureGrant(db, "Admin", "Products.View");
+			EnsureGrant(db, "Admin", "Company.Manage");
+			EnsureGrant(db, "Admin", "Products.View");
             EnsureGrant(db, "Admin", "Products.Manage");
             EnsureGrant(db, "Manager", "Products.View");
             EnsureGrant(db, "Manager", "Products.Manage");
@@ -114,8 +116,9 @@ namespace SuperShopManagement.Data
             EnsureMenu(db, "Categories", "bi-tags", "Categories", "Index", "Products.View", 6);
             EnsureMenu(db, "POS", "bi-cart4", "Pos", "Index", "Sales.Create", 7);
             EnsureMenu(db, "Orders", "bi-receipt", "Orders", "Index", "Sales.View", 8);
+			EnsureMenu(db, "Company Settings", "bi-building-gear", "Company", "Index", "Company.Manage", 90);
 
-            SeedCatalog(db);
+			SeedCatalog(db);
 
             // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");

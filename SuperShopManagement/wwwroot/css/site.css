@@ -666,3 +666,13 @@ html, body {
         max-width: 100% !important;
     }
 }
+
+/* ---------- Company logo ---------- */
+.brand .brand-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #fff;
+    flex-shrink: 0;
+}

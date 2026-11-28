@@ -21,6 +21,7 @@ erDiagram
         string Email
         bool IsActive
         datetime CreatedAt
+        string LogoUrl
     }
     USER_ROLE {
         int Id PK
@@ -190,6 +191,7 @@ classDiagram
         +string Phone
         +string Email
         +bool IsActive
+        +string LogoUrl
     }
     class UserRole {
         +int Id

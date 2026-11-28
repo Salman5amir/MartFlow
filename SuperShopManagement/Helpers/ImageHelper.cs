@@ -1,13 +1,18 @@
 ﻿namespace SuperShopManagement.Helpers
 {
-    // Saves and deletes product images safely.
+    // Saves and deletes uploaded images safely (products, company logo).
     public static class ImageHelper
     {
         private const long MaxBytes = 2 * 1024 * 1024; // 2 MB
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+        private static readonly string[] AllowedFolders = { "products", "company" };
 
-        public static async Task<(string? Url, string? Error)> SaveProductImageAsync(IFormFile file, string webRootPath)
+        public static async Task<(string? Url, string? Error)> SaveImageAsync(
+            IFormFile file, string webRootPath, string folderName)
         {
+            if (!AllowedFolders.Contains(folderName))
+                return (null, "Invalid upload folder.");
+
             if (file.Length == 0)
                 return (null, "The image file is empty.");
 
@@ -27,7 +32,7 @@
                     return (null, "This file is not a valid JPG, PNG or WEBP image.");
             }
 
-            var folder = Path.Combine(webRootPath, "uploads", "products");
+            var folder = Path.Combine(webRootPath, "uploads", folderName);
             Directory.CreateDirectory(folder);
 
             var fileName = Guid.NewGuid().ToString("N") + ext;   // random name
@@ -36,17 +41,25 @@
                 await file.CopyToAsync(fs);
             }
 
-            return ("/uploads/products/" + fileName, null);
+            return ($"/uploads/{folderName}/{fileName}", null);
         }
 
-        public static void DeleteProductImage(string? url, string webRootPath)
+        public static void DeleteImage(string? url, string webRootPath, string folderName)
         {
-            if (string.IsNullOrEmpty(url) || !url.StartsWith("/uploads/products/")) return;
+            if (string.IsNullOrEmpty(url) || !AllowedFolders.Contains(folderName)) return;
+            if (!url.StartsWith($"/uploads/{folderName}/")) return;
 
             // GetFileName strips any folder tricks like ../
-            var path = Path.Combine(webRootPath, "uploads", "products", Path.GetFileName(url));
+            var path = Path.Combine(webRootPath, "uploads", folderName, Path.GetFileName(url));
             if (File.Exists(path)) File.Delete(path);
         }
+
+        // Kept so the Products code does not change
+        public static Task<(string? Url, string? Error)> SaveProductImageAsync(IFormFile file, string webRootPath)
+            => SaveImageAsync(file, webRootPath, "products");
+
+        public static void DeleteProductImage(string? url, string webRootPath)
+            => DeleteImage(url, webRootPath, "products");
 
         private static bool LooksLikeImage(byte[] h)
         {

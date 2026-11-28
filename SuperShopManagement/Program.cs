@@ -28,10 +28,12 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<SuperShopManagement.Helpers.CompanyInfoService>();
 
 var app = builder.Build();
 
-// Create/update tables and add starter data
+// Create / update tables and add starter data
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
