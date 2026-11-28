@@ -1,0 +1,122 @@
+﻿@{
+    ViewData["Title"] = "Orders";
+    var canCancel = User.IsInRole("Admin") || User.HasClaim("Permission", "Sales.Cancel");
+    var canSell = User.IsInRole("Admin") || User.HasClaim("Permission", "Sales.Create");
+}
+
+@Html.AntiForgeryToken()
+
+<div id="alertBox"></div>
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="fSearch" class="form-control" style="width:230px"
+                   placeholder="Invoice, customer or phone" />
+            <select id="fStatus" class="form-select" style="width:140px">
+                <option value="">All status</option>
+                <option>Completed</option>
+                <option>Cancelled</option>
+            </select>
+            <input type="date" id="fFrom" class="form-control" style="width:150px" title="From date" />
+            <input type="date" id="fTo" class="form-control" style="width:150px" title="To date" />
+            <button type="button" id="btnReset" class="btn btn-light">Reset</button>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btnExcel" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="btnPdf" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+            @if (canSell)
+            {
+                <a asp-controller="Pos" asp-action="Index" class="btn btn-brand"><i class="bi bi-cart4 me-1"></i>New sale</a>
+            }
+        </div>
+    </div>
+
+    <div id="grid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const canCancel = @(canCancel ? "true" : "false");
+        const invoiceBase = '@Url.Action("Invoice", "Orders")';
+
+        const columns = [
+            {
+                title: "Invoice", field: "invoiceNo", width: 130,
+                formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>'
+            },
+            { title: "Date", field: "orderDate", width: 150 },
+            { title: "Customer", field: "customer", minWidth: 130 },
+            { title: "Items", field: "itemCount", hozAlign: "center", width: 80 },
+            {
+                title: "Total", field: "total", hozAlign: "right", width: 120,
+                formatter: c => '৳ ' + Number(c.getValue()).toFixed(2)
+            },
+            { title: "Payment", field: "paymentMethod", width: 130 },
+            { title: "Cashier", field: "cashier", minWidth: 120 },
+            {
+                title: "Status", field: "status", hozAlign: "center", width: 110,
+                formatter: c => c.getValue() === 'Completed'
+                    ? '<span class="badge bg-success">Completed</span>'
+                    : '<span class="badge bg-secondary">' + esc(c.getValue()) + '</span>'
+            },
+            {
+                title: "Actions", headerSort: false, hozAlign: "right", width: 200,
+                formatter: function (cell) {
+                    const d = cell.getRow().getData();
+                    let html = '<a href="' + invoiceBase + '/' + d.id + '" class="btn btn-sm btn-outline-secondary me-1">' +
+                        '<i class="bi bi-receipt"></i> Invoice</a>';
+                    if (canCancel && d.status === 'Completed')
+                        html += '<button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelOrder(' + d.id + ')">Cancel</button>';
+                    return html;
+                }
+            }
+        ];
+
+        const grid = createGrid({
+            selector: "#grid",
+            dataUrl: '@Url.Action("GetData", "Orders")',
+            pageSize: 10,
+            columns: columns,
+            getFilters: () => ({
+                search: document.getElementById("fSearch").value.trim(),
+                status: document.getElementById("fStatus").value,
+                dateFrom: document.getElementById("fFrom").value,
+                dateTo: document.getElementById("fTo").value
+            })
+        });
+
+        let timer;
+        document.getElementById("fSearch").addEventListener("input", function () {
+            clearTimeout(timer);
+            timer = setTimeout(() => grid.reloadFirstPage(), 400);
+        });
+        ["fStatus", "fFrom", "fTo"].forEach(id =>
+            document.getElementById(id).addEventListener("change", () => grid.reloadFirstPage()));
+
+        document.getElementById("btnReset").addEventListener("click", function () {
+            ["fSearch", "fStatus", "fFrom", "fTo"].forEach(id => document.getElementById(id).value = "");
+            grid.reloadFirstPage();
+        });
+
+        document.getElementById("btnExcel").addEventListener("click",
+            () => grid.download('@Url.Action("ExportExcel", "Orders")'));
+        document.getElementById("btnPdf").addEventListener("click",
+            () => grid.download('@Url.Action("ExportPdf", "Orders")'));
+
+        async function cancelOrder(id) {
+            const reason = prompt("Cancel this sale and put the items back in stock?\nReason (optional):");
+            if (reason === null) return;                       // user pressed Cancel
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const res = await fetch('@Url.Action("Cancel", "Orders")', {
+                method: "POST",
+                headers: { "RequestVerificationToken": token, "Content-Type": "application/x-www-form-urlencoded" },
+                body: "id=" + id + "&reason=" + encodeURIComponent(reason)
+            });
+            const data = await res.json();
+            showAlert(data.message, data.ok ? "success" : "danger");
+            grid.reloadCurrent();
+        }
+    </script>
+}

@@ -1,0 +1,297 @@
+﻿@model List<SuperShopManagement.Models.Category>
+@{
+    ViewData["Title"] = "Point of Sale";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="row g-3">
+    <!-- LEFT: products -->
+    <div class="col-lg-7">
+        <div class="card-soft">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <div class="input-group flex-grow-1" style="min-width:240px">
+                    <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                    <input id="searchBox" class="form-control" autocomplete="off" autofocus
+                           placeholder="Scan a barcode, or type a name and press Enter" />
+                </div>
+                <select id="catSel" class="form-select" style="width:190px">
+                    <option value="">All categories</option>
+                    @foreach (var c in Model)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div id="products" class="pos-grid"></div>
+            <div id="noProducts" class="text-center text-muted py-4" style="display:none">No products found.</div>
+        </div>
+    </div>
+
+    <!-- RIGHT: cart -->
+    <div class="col-lg-5">
+        <div class="card-soft pos-cart">
+            <h5 class="fw-bold mb-3"><i class="bi bi-cart4 me-2"></i>Current sale</h5>
+
+            <div id="cartBody" class="cart-body"></div>
+
+            <div class="cart-totals">
+                <div class="d-flex justify-content-between"><span>Subtotal</span><span id="tSub">৳ 0.00</span></div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span>Discount (৳)</span>
+                    <input id="discountInput" type="number" min="0" step="0.01" value="0"
+                           class="form-control form-control-sm text-end" style="width:110px" />
+                </div>
+                <div class="d-flex justify-content-between fs-5 fw-bold mt-2">
+                    <span>Total</span><span id="tTotal">৳ 0.00</span>
+                </div>
+            </div>
+
+            <div class="row g-2 mt-1">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Payment</label>
+                    <select id="paySel" class="form-select">
+                        <option>Cash</option>
+                        <option>Card</option>
+                        <option>Mobile Banking</option>
+                    </select>
+                </div>
+                <div class="col-6" id="paidWrap">
+                    <label class="form-label small fw-semibold mb-1">Cash received (৳)</label>
+                    <input id="paidInput" type="number" min="0" step="0.01" class="form-control" placeholder="Exact" />
+                </div>
+            </div>
+            <div id="changeRow" class="small text-success fw-semibold mt-1"></div>
+
+            <div class="row g-2 mt-1">
+                <div class="col-7"><input id="custName" class="form-control form-control-sm" maxlength="100" placeholder="Customer name (optional)" /></div>
+                <div class="col-5"><input id="custPhone" class="form-control form-control-sm" maxlength="20" placeholder="Phone (optional)" /></div>
+            </div>
+
+            <div id="alertBox" class="mt-2"></div>
+
+            <button type="button" id="btnCheckout" class="btn btn-brand w-100 mt-2" disabled>
+                <i class="bi bi-check2-circle me-1"></i>Complete sale
+            </button>
+            <button type="button" id="btnClear" class="btn btn-light w-100 mt-2">Clear cart</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const cart = new Map();     // productId -> { id, name, price, stock, unit, qty }
+        let results = [];
+
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toFixed(2);
+
+        const searchUrl = '@Url.Action("SearchProducts", "Pos")';
+        const checkoutUrl = '@Url.Action("Checkout", "Pos")';
+        const invoiceUrl = '@Url.Action("Invoice", "Orders")';
+
+        // ---------- products ----------
+        async function search() {
+            const url = searchUrl + '?term=' + encodeURIComponent($('searchBox').value.trim()) +
+                        '&categoryId=' + encodeURIComponent($('catSel').value);
+            const res = await fetch(url);
+            if (!res.ok) { showAlert('Could not load products. Please log in again.', 'danger'); return []; }
+            results = await res.json();
+            renderProducts();
+            return results;
+        }
+
+        function renderProducts() {
+            $('noProducts').style.display = results.length ? 'none' : 'block';
+            $('products').innerHTML = results.map(p => {
+                const out = p.stock <= 0;
+                const img = p.imageUrl
+                    ? '<img src="' + esc(p.imageUrl) + '" alt="" onerror="this.style.display=\'none\'" />' : '';
+                return '<div class="pos-card' + (out ? ' out' : '') + '" data-id="' + p.id + '">' +
+                       '<div class="pos-thumb"><i class="bi bi-image"></i>' + img + '</div>' +
+                       '<div class="pos-name">' + esc(p.name) + '</div>' +
+                       '<div class="d-flex justify-content-between align-items-center">' +
+                       '<strong class="text-success">' + money(p.price) + '</strong>' +
+                       '<small class="' + (out ? 'text-danger' : 'text-muted') + '">' +
+                       (out ? 'Out of stock' : p.stock + ' ' + esc(p.unit)) + '</small></div></div>';
+            }).join('');
+        }
+
+        $('products').addEventListener('click', function (e) {
+            const card = e.target.closest('.pos-card');
+            if (!card) return;
+            const p = results.find(x => x.id === Number(card.dataset.id));
+            if (p) addToCart(p);
+        });
+
+        let timer;
+        $('searchBox').addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(search, 300);
+        });
+        $('catSel').addEventListener('change', search);
+
+        // A barcode scanner types the code and presses Enter
+        $('searchBox').addEventListener('keydown', async function (e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const term = this.value.trim();
+            if (!term) return;
+            const list = await search();
+            const exact = list.find(p => p.barcode && p.barcode.toLowerCase() === term.toLowerCase());
+            if (exact) {
+                addToCart(exact);
+                this.value = '';
+                await search();
+            } else if (list.length === 1) {
+                addToCart(list[0]);
+            }
+        });
+
+        // ---------- cart ----------
+        function addToCart(p) {
+            if (p.stock <= 0) { showAlert('"' + p.name + '" is out of stock.', 'warning'); return; }
+            const line = cart.get(p.id);
+            if (line) {
+                if (line.qty + 1 > p.stock) { showAlert('Only ' + p.stock + ' ' + p.unit + ' of "' + p.name + '" in stock.', 'warning'); return; }
+                line.qty++;
+                line.stock = p.stock;
+            } else {
+                cart.set(p.id, { id: p.id, name: p.name, price: p.price, stock: p.stock, unit: p.unit, qty: 1 });
+            }
+            showAlert('', 'success');
+            renderCart();
+        }
+
+        function renderCart() {
+            const lines = [...cart.values()];
+            $('cartBody').innerHTML = lines.length ? lines.map(l =>
+                '<div class="cart-line" data-id="' + l.id + '">' +
+                '<div class="flex-grow-1"><div class="fw-semibold">' + esc(l.name) + '</div>' +
+                '<small class="text-muted">' + money(l.price) + ' each</small></div>' +
+                '<div class="qty-box">' +
+                '<button type="button" class="btn btn-sm btn-light" data-act="dec">&minus;</button>' +
+                '<input type="number" class="form-control form-control-sm" data-act="qty" min="1" max="' + l.stock + '" value="' + l.qty + '" />' +
+                '<button type="button" class="btn btn-sm btn-light" data-act="inc">+</button></div>' +
+                '<div class="fw-semibold text-end" style="width:90px">' + money(l.price * l.qty) + '</div>' +
+                '<button type="button" class="btn btn-sm btn-outline-danger" data-act="del"><i class="bi bi-x"></i></button>' +
+                '</div>'
+            ).join('') : '<div class="text-center text-muted py-4">The cart is empty. Click a product or scan a barcode.</div>';
+            updateTotals();
+        }
+
+        $('cartBody').addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-act]');
+            if (!btn || btn.tagName === 'INPUT') return;
+            const id = Number(btn.closest('.cart-line').dataset.id);
+            const line = cart.get(id);
+            if (!line) return;
+
+            if (btn.dataset.act === 'del') cart.delete(id);
+            if (btn.dataset.act === 'inc') {
+                if (line.qty + 1 > line.stock) showAlert('Only ' + line.stock + ' in stock.', 'warning'); else line.qty++;
+            }
+            if (btn.dataset.act === 'dec') {
+                line.qty--;
+                if (line.qty < 1) cart.delete(id);
+            }
+            renderCart();
+        });
+
+        $('cartBody').addEventListener('change', function (e) {
+            if (e.target.dataset.act !== 'qty') return;
+            const id = Number(e.target.closest('.cart-line').dataset.id);
+            const line = cart.get(id);
+            if (!line) return;
+            let q = parseInt(e.target.value, 10);
+            if (isNaN(q) || q < 1) q = 1;
+            if (q > line.stock) { q = line.stock; showAlert('Only ' + line.stock + ' in stock.', 'warning'); }
+            line.qty = q;
+            renderCart();
+        });
+
+        function calc() {
+            const subtotal = [...cart.values()].reduce((s, l) => s + l.price * l.qty, 0);
+            const discount = parseFloat($('discountInput').value) || 0;
+            return { subtotal, discount, total: subtotal - discount };
+        }
+
+        function updateTotals() {
+            const t = calc();
+            $('tSub').textContent = money(t.subtotal);
+            $('tTotal').textContent = money(Math.max(0, t.total));
+
+            const isCash = $('paySel').value === 'Cash';
+            $('paidWrap').style.display = isCash ? '' : 'none';
+
+            const paid = parseFloat($('paidInput').value);
+            $('changeRow').textContent = (isCash && !isNaN(paid) && paid >= t.total && t.total > 0)
+                ? 'Change to return: ' + money(paid - t.total) : '';
+
+            $('btnCheckout').disabled = cart.size === 0;
+        }
+
+        ['discountInput', 'paidInput'].forEach(id => $(id).addEventListener('input', updateTotals));
+        $('paySel').addEventListener('change', updateTotals);
+
+        $('btnClear').addEventListener('click', function () {
+            if (cart.size && !confirm('Clear the whole cart?')) return;
+            cart.clear();
+            $('discountInput').value = 0;
+            $('paidInput').value = '';
+            renderCart();
+        });
+
+        // ---------- checkout ----------
+        $('btnCheckout').addEventListener('click', async function () {
+            if (!cart.size) return;
+            const t = calc();
+            if (t.discount < 0 || t.discount > t.subtotal) {
+                showAlert('The discount must be between 0 and the subtotal.', 'danger');
+                return;
+            }
+
+            const method = $('paySel').value;
+            let paid = parseFloat($('paidInput').value);
+            if (method === 'Cash') {
+                if (isNaN(paid)) paid = t.total;                 // blank = exact amount
+                if (paid < t.total) { showAlert('The cash received is less than the total.', 'danger'); return; }
+            } else {
+                paid = t.total;
+            }
+
+            this.disabled = true;
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                const res = await fetch(checkoutUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({
+                        items: [...cart.values()].map(l => ({ productId: l.id, quantity: l.qty })),
+                        discount: t.discount,
+                        paymentMethod: method,
+                        paidAmount: paid,
+                        customerName: $('custName').value,
+                        customerPhone: $('custPhone').value
+                    })
+                });
+                const data = await res.json();
+
+                if (data.ok) {
+                    window.location.href = invoiceUrl + '/' + data.orderId + '?fresh=1';
+                    return;
+                }
+                showAlert(data.message, 'danger');
+                await search();                                  // refresh the stock numbers
+            } catch (err) {
+                showAlert('Something went wrong. Please log in again and retry.', 'danger');
+            }
+            this.disabled = cart.size === 0;
+        });
+
+        renderCart();
+        search();
+    </script>
+}

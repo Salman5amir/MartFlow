@@ -25,6 +25,7 @@ with products, inventory, sales (POS) and reports.
 - Menu Manager module
 - Input validation, anti-forgery tokens, self-lockout protection
 - Products and Categories modules with search, low-stock filter and server-side pagination
+- POS counter with barcode input, safe stock deduction, printable invoices, orders grid with cancel and stock restore
 
 ## Roadmap
 
@@ -32,7 +33,7 @@ with products, inventory, sales (POS) and reports.
 - [x] Users, Roles and Permissions, Menu Manager
 - [x] Products and Categories
 - [ ] Inventory and Purchases
-- [ ] Sales (POS) and invoices
+- [x] Sales (POS) and invoices
 - [ ] Reports and dashboard
 - [ ] Logging, unit tests, audit log
 

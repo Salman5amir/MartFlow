@@ -12,7 +12,7 @@ namespace SuperShopManagement.Data
             {
                 db.Companies.Add(new Company
                 {
-                    Name = "Super Shop Ltd.",
+                    Name = "MartFlow Ltd.",
                     Address = "Chattogram, Bangladesh",
                     Phone = "01700000000",
                     Email = "info@supershop.com"
@@ -48,7 +48,11 @@ namespace SuperShopManagement.Data
                 ("Menu.View",      "View menu items",      "Menu"),
                 ("Menu.Manage",    "Add and edit menu items", "Menu"),
                 ("Products.View",  "View products and categories", "Products"),
-                ("Products.Manage","Create and edit products and categories", "Products")
+                ("Products.Manage","Create and edit products and categories", "Products"),
+                ("Sales.Create",   "Use the POS counter",          "Sales"),
+                ("Sales.View",     "View orders and invoices",     "Sales"),
+                ("Sales.ViewAll",  "See orders of all cashiers",   "Sales"),
+                ("Sales.Cancel",   "Cancel a completed sale",      "Sales")
             };
             foreach (var (code, name, group) in perms)
             {
@@ -86,6 +90,14 @@ namespace SuperShopManagement.Data
             EnsureGrant(db, "Manager", "Products.Manage");
             EnsureGrant(db, "Cashier", "Products.View");
 
+            foreach (var code in new[] { "Sales.Create", "Sales.View", "Sales.ViewAll", "Sales.Cancel" })
+            {
+                EnsureGrant(db, "Admin", code);
+                EnsureGrant(db, "Manager", code);
+            }
+            EnsureGrant(db, "Cashier", "Sales.Create");
+            EnsureGrant(db, "Cashier", "Sales.View");   // a cashier sees only their own sales
+
             // 6. Sidebar menu
             if (!db.MenuItems.Any())
             {
@@ -100,6 +112,8 @@ namespace SuperShopManagement.Data
             EnsureMenu(db, "Menu Manager", "bi-list-ul", "Menu", "Index", "Menu.View", 4);
             EnsureMenu(db, "Products", "bi-box-seam", "Products", "Index", "Products.View", 5);
             EnsureMenu(db, "Categories", "bi-tags", "Categories", "Index", "Products.View", 6);
+            EnsureMenu(db, "POS", "bi-cart4", "Pos", "Index", "Sales.Create", 7);
+            EnsureMenu(db, "Orders", "bi-receipt", "Orders", "Index", "Sales.View", 8);
 
             SeedCatalog(db);
 

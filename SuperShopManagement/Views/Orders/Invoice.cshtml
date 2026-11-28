@@ -1,0 +1,113 @@
+﻿@model SuperShopManagement.Models.Order
+@{
+    ViewData["Title"] = "Invoice " + Model.InvoiceNo;
+    var company = ViewBag.Company as SuperShopManagement.Models.Company;
+    var fresh = Context.Request.Query.ContainsKey("fresh");
+    var canSell = User.IsInRole("Admin") || User.HasClaim("Permission", "Sales.Create");
+    var change = Model.PaidAmount - Model.Total;
+}
+
+@if (fresh)
+{
+    <div class="alert alert-success no-print" style="max-width:760px">
+        <i class="bi bi-check-circle me-2"></i>Sale completed.
+        @if (Model.PaymentMethod == "Cash" && change > 0)
+        {
+            <strong>Change to return: ৳ @change.ToString("N2")</strong>
+        }
+    </div>
+}
+
+<div class="card-soft" style="max-width:760px">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">@(company?.Name ?? "MartFlow")</h4>
+            <div class="text-muted small">@company?.Address</div>
+            <div class="text-muted small">@company?.Phone</div>
+        </div>
+        <div class="text-end">
+            <h5 class="fw-bold mb-0">INVOICE</h5>
+            <div>@Model.InvoiceNo</div>
+            @if (Model.Status == "Cancelled")
+            {
+                <span class="badge bg-danger">CANCELLED</span>
+            }
+        </div>
+    </div>
+
+    <div class="row small mb-3">
+        <div class="col-6">
+            <div><span class="text-muted">Date:</span> @Model.OrderDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+            <div><span class="text-muted">Cashier:</span> @Model.Cashier?.FullName</div>
+        </div>
+        <div class="col-6 text-end">
+            <div><span class="text-muted">Customer:</span> @(string.IsNullOrWhiteSpace(Model.CustomerName) ? "Walk-in" : Model.CustomerName)</div>
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerPhone))
+            {
+                <div><span class="text-muted">Phone:</span> @Model.CustomerPhone</div>
+            }
+        </div>
+    </div>
+
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Item</th>
+                <th class="text-end">Price</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                var n = 1;
+            }
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td>@(n++)</td>
+                    <td>@i.ProductName</td>
+                    <td class="text-end">@i.UnitPrice.ToString("N2")</td>
+                    <td class="text-end">@i.Quantity</td>
+                    <td class="text-end">@i.LineTotal.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="d-flex justify-content-end">
+        <table class="table table-sm w-auto mb-0">
+            <tr><td class="text-muted">Subtotal</td><td class="text-end">৳ @Model.SubTotal.ToString("N2")</td></tr>
+            <tr><td class="text-muted">Discount</td><td class="text-end">- ৳ @Model.Discount.ToString("N2")</td></tr>
+            <tr class="fw-bold fs-5"><td>Total</td><td class="text-end">৳ @Model.Total.ToString("N2")</td></tr>
+            <tr><td class="text-muted">Paid (@Model.PaymentMethod)</td><td class="text-end">৳ @Model.PaidAmount.ToString("N2")</td></tr>
+            @if (Model.PaymentMethod == "Cash" && change > 0)
+            {
+                <tr><td class="text-muted">Change</td><td class="text-end">৳ @change.ToString("N2")</td></tr>
+            }
+        </table>
+    </div>
+
+    @if (Model.Status == "Cancelled")
+    {
+        <div class="alert alert-danger mt-3 mb-0 small">
+            Cancelled on @Model.CancelledAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm").
+            @if (!string.IsNullOrWhiteSpace(Model.CancelReason))
+            {
+                <span>Reason: @Model.CancelReason</span>
+            }
+        </div>
+    }
+
+    <p class="text-center text-muted small mt-4 mb-0">Thank you for shopping with us.</p>
+
+    <div class="mt-4 no-print">
+        <button type="button" class="btn btn-brand" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        <a asp-action="Index" class="btn btn-light ms-2">All orders</a>
+        @if (canSell)
+        {
+            <a asp-controller="Pos" asp-action="Index" class="btn btn-outline-success ms-2">New sale</a>
+        }
+    </div>
+</div>

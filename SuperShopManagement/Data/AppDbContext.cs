@@ -15,6 +15,8 @@ namespace SuperShopManagement.Data
         public DbSet<MenuItem> MenuItems { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderItem> OrderItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -54,6 +56,31 @@ namespace SuperShopManagement.Data
             modelBuilder.Entity<Product>()
                 .HasOne(p => p.Category).WithMany(c => c.Products)
                 .HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+
+            // ---------- Orders ----------
+            modelBuilder.Entity<Order>().HasIndex(o => o.InvoiceNo).IsUnique();
+            modelBuilder.Entity<Order>().HasIndex(o => o.OrderDate);
+
+            modelBuilder.Entity<Order>().Property(o => o.SubTotal).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.Discount).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.Total).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.PaidAmount).HasPrecision(18, 2);
+
+            modelBuilder.Entity<Order>()
+                .HasOne(o => o.Cashier).WithMany()
+                .HasForeignKey(o => o.CashierId).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<OrderItem>().Property(i => i.UnitPrice).HasPrecision(18, 2);
+            modelBuilder.Entity<OrderItem>().Property(i => i.UnitCost).HasPrecision(18, 2);
+            modelBuilder.Entity<OrderItem>().Property(i => i.LineTotal).HasPrecision(18, 2);
+
+            modelBuilder.Entity<OrderItem>()
+                .HasOne(i => i.Order).WithMany(o => o.Items)
+                .HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<OrderItem>()
+                .HasOne(i => i.Product).WithMany()
+                .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
