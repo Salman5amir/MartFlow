@@ -1,0 +1,190 @@
+﻿@model List<SuperShopManagement.Models.Supplier>
+@{
+    ViewData["Title"] = "Receive stock";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card-soft">
+            <h5 class="fw-bold mb-3">1. Delivery details</h5>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Supplier</label>
+                <select id="supplierSel" class="form-select">
+                    <option value="">-- Select a supplier --</option>
+                    @foreach (var s in Model)
+                    {
+                        <option value="@s.Id">@s.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Supplier invoice number (optional)</label>
+                <input id="supInvoice" class="form-control" maxlength="50" />
+            </div>
+            <div class="mb-1">
+                <label class="form-label fw-semibold">Notes (optional)</label>
+                <input id="notes" class="form-control" maxlength="300" />
+            </div>
+        </div>
+
+        <div class="card-soft mt-3">
+            <h5 class="fw-bold mb-3">2. Find a product</h5>
+            <div class="input-group mb-2">
+                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                <input id="searchBox" class="form-control" autocomplete="off" placeholder="Scan a barcode, or type a name" />
+            </div>
+            <div id="results" class="list-group"></div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card-soft">
+            <h5 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-down me-2"></i>3. Items received</h5>
+            <div class="table-responsive">
+                <table class="table align-middle mb-2">
+                    <thead>
+                        <tr><th>Product</th><th style="width:100px">Qty</th><th style="width:120px">Unit cost (৳)</th><th class="text-end" style="width:100px">Total</th><th></th></tr>
+                    </thead>
+                    <tbody id="lines"></tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-2">
+                <span>Total cost</span><span id="grand">৳ 0.00</span>
+            </div>
+            <div class="form-text">The cost you enter becomes the product's new cost price.</div>
+
+            <div id="alertBox" class="mt-2"></div>
+
+            <button type="button" id="btnSave" class="btn btn-brand w-100 mt-2" disabled>
+                <i class="bi bi-check2-circle me-1"></i>Save and add to stock
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const items = new Map();   // productId -> { id, name, unit, stock, qty, cost }
+        let found = [];
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toFixed(2);
+
+        const searchUrl = '@Url.Action("SearchProducts", "Purchases")';
+        const saveUrl = '@Url.Action("Create", "Purchases")';
+        const detailsUrl = '@Url.Action("Details", "Purchases")';
+
+        async function search() {
+            const res = await fetch(searchUrl + '?term=' + encodeURIComponent($('searchBox').value.trim()));
+            if (!res.ok) { showAlert('Could not load products. Please log in again.', 'danger'); return []; }
+            found = await res.json();
+            $('results').innerHTML = found.map(p =>
+                '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between" data-id="' + p.id + '">' +
+                '<span>' + esc(p.name) + ' <small class="text-muted">' + esc(p.barcode || '') + '</small></span>' +
+                '<small class="text-muted">In stock: ' + p.stock + ' ' + esc(p.unit) + '</small></button>'
+            ).join('');
+            return found;
+        }
+
+        function addItem(p) {
+            const line = items.get(p.id);
+            if (line) line.qty++;
+            else items.set(p.id, { id: p.id, name: p.name, unit: p.unit, stock: p.stock, qty: 1, cost: Number(p.cost) });
+            showAlert('', 'success');
+            render();
+        }
+
+        $('results').addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-id]');
+            if (!btn) return;
+            const p = found.find(x => x.id === Number(btn.dataset.id));
+            if (p) addItem(p);
+        });
+
+        let timer;
+        $('searchBox').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 300); });
+
+        // A barcode scanner types the code and presses Enter
+        $('searchBox').addEventListener('keydown', async function (e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const term = this.value.trim();
+            if (!term) return;
+            const list = await search();
+            const exact = list.find(p => p.barcode && p.barcode.toLowerCase() === term.toLowerCase());
+            if (exact) { addItem(exact); this.value = ''; $('results').innerHTML = ''; }
+            else if (list.length === 1) addItem(list[0]);
+        });
+
+        function render() {
+            const lines = [...items.values()];
+            $('lines').innerHTML = lines.length ? lines.map(l =>
+                '<tr data-id="' + l.id + '">' +
+                '<td><div class="fw-semibold">' + esc(l.name) + '</div><small class="text-muted">Now: ' + l.stock + ' ' + esc(l.unit) + '</small></td>' +
+                '<td><input type="number" min="1" max="100000" class="form-control form-control-sm" data-f="qty" value="' + l.qty + '" /></td>' +
+                '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm" data-f="cost" value="' + l.cost + '" /></td>' +
+                '<td class="text-end">' + money(l.qty * l.cost) + '</td>' +
+                '<td><button type="button" class="btn btn-sm btn-outline-danger" data-del="1"><i class="bi bi-x"></i></button></td></tr>'
+            ).join('') : '<tr><td colspan="5" class="text-center text-muted py-3">No items yet. Search and click a product.</td></tr>';
+            updateTotals();
+        }
+
+        function updateTotals() {
+            const total = [...items.values()].reduce((s, l) => s + l.qty * l.cost, 0);
+            $('grand').textContent = money(total);
+            $('btnSave').disabled = items.size === 0;
+        }
+
+        // Edit quantity or cost without redrawing the whole table (keeps the cursor in the box)
+        $('lines').addEventListener('input', function (e) {
+            const f = e.target.dataset.f;
+            if (!f) return;
+            const tr = e.target.closest('tr');
+            const line = items.get(Number(tr.dataset.id));
+            if (!line) return;
+            const v = parseFloat(e.target.value);
+            line[f] = isNaN(v) ? 0 : v;
+            tr.children[3].textContent = money(line.qty * line.cost);
+            updateTotals();
+        });
+
+        $('lines').addEventListener('click', function (e) {
+            if (!e.target.closest('[data-del]')) return;
+            items.delete(Number(e.target.closest('tr').dataset.id));
+            render();
+        });
+
+        $('btnSave').addEventListener('click', async function () {
+            if (!$('supplierSel').value) { showAlert('Please choose a supplier.', 'danger'); return; }
+            const lines = [...items.values()];
+            if (lines.some(l => !Number.isInteger(l.qty) || l.qty < 1)) { showAlert('Every quantity must be a whole number of 1 or more.', 'danger'); return; }
+            if (lines.some(l => l.cost < 0)) { showAlert('A cost price cannot be negative.', 'danger'); return; }
+
+            this.disabled = true;
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                const res = await fetch(saveUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({
+                        supplierId: Number($('supplierSel').value),
+                        supplierInvoiceNo: $('supInvoice').value,
+                        notes: $('notes').value,
+                        items: lines.map(l => ({ productId: l.id, quantity: l.qty, unitCost: l.cost }))
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) { window.location.href = detailsUrl + '/' + data.purchaseId + '?fresh=1'; return; }
+                showAlert(data.message, 'danger');
+            } catch (err) {
+                showAlert('Something went wrong. Please log in again and retry.', 'danger');
+            }
+            this.disabled = items.size === 0;
+        });
+
+        render();
+        search();
+    </script>
+}

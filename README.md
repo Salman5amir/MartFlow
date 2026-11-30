@@ -39,6 +39,7 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - Safe stock deduction inside a database transaction (overselling is impossible)
 - Printable invoices; old invoices keep the price and name at the time of sale
 - Orders list with cancel, which restores the stock; cashiers see only their own orders
+- Suppliers and purchases: receive stock, update cost price, printable goods-received note
 
 **Data tables (every table)**
 
@@ -53,7 +54,7 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - [x] Products and Categories, product images
 - [x] Sales (POS) and invoices
 - [x] Grid standard: pagination, Tabulator, Excel and PDF
-- [ ] Inventory and Purchases (add stock)
+- [x] Inventory and Purchases (add stock)
 - [ ] Online storefront and customer orders
 - [ ] Delivery, map and tracking
 - [ ] AI chatbot (Gemini)

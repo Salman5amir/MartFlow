@@ -1,0 +1,79 @@
+﻿@{
+    ViewData["Title"] = "Suppliers";
+    var canManage = User.IsInRole("Admin") || User.HasClaim("Permission", "Stock.Manage");
+}
+
+<div id="alertBox">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+</div>
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <div class="d-flex gap-2">
+            <input type="text" id="fSearch" class="form-control" style="width:260px" placeholder="Search name, contact or phone" />
+            <button type="button" id="btnReset" class="btn btn-light">Reset</button>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnExcel" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="btnPdf" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+            @if (canManage)
+            {
+                <a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i>Add supplier</a>
+            }
+        </div>
+    </div>
+    <div id="grid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const canManage = @(canManage ? "true" : "false");
+        const editBase = '@Url.Action("Edit", "Suppliers")';
+
+        const columns = [
+            { title: "Supplier", field: "name", minWidth: 170, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+            { title: "Contact", field: "contactPerson", minWidth: 130 },
+            { title: "Phone", field: "phone", width: 130 },
+            { title: "Email", field: "email", minWidth: 150 },
+            { title: "Purchases", field: "purchaseCount", hozAlign: "center", width: 110 },
+            {
+                title: "Status", field: "isActive", hozAlign: "center", width: 100,
+                formatter: c => c.getValue() ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>'
+            }
+        ];
+
+        if (canManage) {
+            columns.push({
+                title: "Actions", headerSort: false, hozAlign: "right", width: 110,
+                formatter: c => '<a href="' + editBase + '/' + c.getRow().getData().id +
+                    '" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i> Edit</a>'
+            });
+        }
+
+        const grid = createGrid({
+            selector: "#grid",
+            dataUrl: '@Url.Action("GetData", "Suppliers")',
+            columns: columns,
+            getFilters: () => ({ search: document.getElementById("fSearch").value.trim() })
+        });
+
+        let timer;
+        document.getElementById("fSearch").addEventListener("input", function () {
+            clearTimeout(timer);
+            timer = setTimeout(() => grid.reloadFirstPage(), 400);
+        });
+        document.getElementById("btnReset").addEventListener("click", function () {
+            document.getElementById("fSearch").value = "";
+            grid.reloadFirstPage();
+        });
+        document.getElementById("btnExcel").addEventListener("click", () => grid.download('@Url.Action("ExportExcel", "Suppliers")'));
+        document.getElementById("btnPdf").addEventListener("click", () => grid.download('@Url.Action("ExportPdf", "Suppliers")'));
+    </script>
+}

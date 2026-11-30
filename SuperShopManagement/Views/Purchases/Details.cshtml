@@ -1,0 +1,82 @@
+﻿@model SuperShopManagement.Models.Purchase
+@{
+    ViewData["Title"] = "Purchase " + Model.ReferenceNo;
+    var company = ViewBag.Company as SuperShopManagement.Models.Company;
+    var fresh = Context.Request.Query.ContainsKey("fresh");
+    var canReceive = User.IsInRole("Admin") || User.HasClaim("Permission", "Stock.Receive");
+}
+
+@if (fresh)
+{
+    <div class="alert alert-success no-print" style="max-width:760px">
+        <i class="bi bi-check-circle me-2"></i>Stock received and added to the inventory.
+    </div>
+}
+
+<div class="card-soft" style="max-width:760px">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">@(company?.Name ?? "MartFlow")</h4>
+            <div class="text-muted small">@company?.Address</div>
+        </div>
+        <div class="text-end">
+            <h5 class="fw-bold mb-0">GOODS RECEIVED</h5>
+            <div>@Model.ReferenceNo</div>
+        </div>
+    </div>
+
+    <div class="row small mb-3">
+        <div class="col-6">
+            <div><span class="text-muted">Date:</span> @Model.PurchaseDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+            <div><span class="text-muted">Received by:</span> @Model.ReceivedBy?.FullName</div>
+        </div>
+        <div class="col-6 text-end">
+            <div><span class="text-muted">Supplier:</span> @Model.Supplier?.Name</div>
+            @if (!string.IsNullOrWhiteSpace(Model.SupplierInvoiceNo))
+            {
+                <div><span class="text-muted">Supplier invoice:</span> @Model.SupplierInvoiceNo</div>
+            }
+        </div>
+    </div>
+
+    <table class="table align-middle">
+        <thead>
+            <tr><th>#</th><th>Item</th><th class="text-end">Qty</th><th class="text-end">Unit cost</th><th class="text-end">Total</th></tr>
+        </thead>
+        <tbody>
+            @{
+                var n = 1;
+            }
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td>@(n++)</td>
+                    <td>@i.ProductName</td>
+                    <td class="text-end">@i.Quantity</td>
+                    <td class="text-end">@i.UnitCost.ToString("N2")</td>
+                    <td class="text-end">@i.LineTotal.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="d-flex justify-content-end">
+        <table class="table table-sm w-auto mb-0">
+            <tr class="fw-bold fs-5"><td>Total cost</td><td class="text-end">৳ @Model.TotalCost.ToString("N2")</td></tr>
+        </table>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+    {
+        <p class="small text-muted mt-3 mb-0">Notes: @Model.Notes</p>
+    }
+
+    <div class="mt-4 no-print">
+        <button type="button" class="btn btn-brand" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        <a asp-action="Index" class="btn btn-light ms-2">All purchases</a>
+        @if (canReceive)
+        {
+            <a asp-action="Create" class="btn btn-outline-success ms-2">Receive more stock</a>
+        }
+    </div>
+</div>

@@ -1,0 +1,85 @@
+﻿@{
+    ViewData["Title"] = "Purchases";
+    var suppliers = ViewBag.Suppliers as List<SuperShopManagement.Models.Supplier> ?? new();
+    var canReceive = User.IsInRole("Admin") || User.HasClaim("Permission", "Stock.Receive");
+}
+
+<div id="alertBox"></div>
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="fSearch" class="form-control" style="width:230px" placeholder="Reference, supplier or invoice" />
+            <select id="fSupplier" class="form-select" style="width:190px">
+                <option value="">All suppliers</option>
+                @foreach (var s in suppliers)
+                {
+                    <option value="@s.Id">@s.Name</option>
+                }
+            </select>
+            <input type="date" id="fFrom" class="form-control" style="width:150px" title="From date" />
+            <input type="date" id="fTo" class="form-control" style="width:150px" title="To date" />
+            <button type="button" id="btnReset" class="btn btn-light">Reset</button>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btnExcel" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="btnPdf" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+            @if (canReceive)
+            {
+                <a asp-action="Create" class="btn btn-brand"><i class="bi bi-box-arrow-in-down me-1"></i>Receive stock</a>
+            }
+        </div>
+    </div>
+    <div id="grid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const detailsBase = '@Url.Action("Details", "Purchases")';
+
+        const columns = [
+            { title: "Reference", field: "referenceNo", width: 130, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+            { title: "Date", field: "purchaseDate", width: 150 },
+            { title: "Supplier", field: "supplier", minWidth: 160 },
+            { title: "Supplier invoice", field: "supplierInvoiceNo", width: 150 },
+            { title: "Items", field: "itemCount", hozAlign: "center", width: 80 },
+            {
+                title: "Total cost", field: "totalCost", hozAlign: "right", width: 130,
+                formatter: c => '৳ ' + Number(c.getValue()).toFixed(2)
+            },
+            { title: "Received by", field: "receivedBy", minWidth: 120 },
+            {
+                title: "Actions", headerSort: false, hozAlign: "right", width: 110,
+                formatter: c => '<a href="' + detailsBase + '/' + c.getRow().getData().id +
+                    '" class="btn btn-sm btn-outline-secondary"><i class="bi bi-receipt"></i> View</a>'
+            }
+        ];
+
+        const grid = createGrid({
+            selector: "#grid",
+            dataUrl: '@Url.Action("GetData", "Purchases")',
+            columns: columns,
+            getFilters: () => ({
+                search: document.getElementById("fSearch").value.trim(),
+                supplierId: document.getElementById("fSupplier").value,
+                dateFrom: document.getElementById("fFrom").value,
+                dateTo: document.getElementById("fTo").value
+            })
+        });
+
+        let timer;
+        document.getElementById("fSearch").addEventListener("input", function () {
+            clearTimeout(timer);
+            timer = setTimeout(() => grid.reloadFirstPage(), 400);
+        });
+        ["fSupplier", "fFrom", "fTo"].forEach(id =>
+            document.getElementById(id).addEventListener("change", () => grid.reloadFirstPage()));
+        document.getElementById("btnReset").addEventListener("click", function () {
+            ["fSearch", "fSupplier", "fFrom", "fTo"].forEach(id => document.getElementById(id).value = "");
+            grid.reloadFirstPage();
+        });
+        document.getElementById("btnExcel").addEventListener("click", () => grid.download('@Url.Action("ExportExcel", "Purchases")'));
+        document.getElementById("btnPdf").addEventListener("click", () => grid.download('@Url.Action("ExportPdf", "Purchases")'));
+    </script>
+}

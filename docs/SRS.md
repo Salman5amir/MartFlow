@@ -20,7 +20,7 @@
 | FR-08 | An Admin shall create roles and choose their permissions.                                                                | Done    |
 | FR-09 | The sidebar menu shall be stored in the database and managed from a screen.                                              | Done    |
 | FR-10 | The system shall manage categories and products.                                                                         | Done    |
-| FR-11 | The system shall record purchases and update stock.                                                                      | Planned |
+| FR-11 | The system shall record purchases and update stock.                                                                      | Done    |
 | FR-12 | The system shall record sales, produce invoices and reduce stock.                                                        | Done    |
 | FR-13 | The system shall show sales, profit and low-stock reports.                                                               | Planned |
 | FR-14 | Every data table shall use server-side pagination, sorting and search.                                                   | Done    |
@@ -36,6 +36,7 @@
 | FR-24 | The system shall provide an AI chatbot (Gemini) that answers shop questions.                                             | Planned |
 | FR-25 | The system shall display the company name (MartFlow) in the interface and on invoices.                                   | Done    |
 | FR-26 | An Admin shall edit the company name, address, phone, email and logo, and the interface and invoices shall display them. | Done    |
+| FR-27 | The system shall manage suppliers and record goods received, increasing stock and updating the cost price.               | Done    |
 
 ## 3. Non-functional requirements
 
@@ -49,6 +50,7 @@
 | NFR-06 | Data integrity: stock is changed by one atomic database update inside a transaction, so overselling is impossible. |
 | NFR-07 | Auditability: invoices store the product name, price and cost at the time of sale, so old invoices never change.   |
 | NFR-08 | Upload safety: image uploads are checked by extension, size and file content, and stored under random names.       |
+| NFR-09 | Stock increases are applied inside a database transaction together with the purchase record.                       |
 
 ## 4. Constraints
 
@@ -87,3 +89,4 @@ ASP.NET Core MVC, EF Core and PostgreSQL; developed with Visual Studio.
 | TC-27 | Sort the Price column in the Products grid            | Sorted numerically, not alphabetically                    | Pass   |
 | TC-28 | Cashier opens /Orders                                 | Sees only their own sales, no Cancel button               | Pass   |
 | TC-29 | Change the company name in settings                   | Sidebar, title, login page and invoices show the new name | Pass   |
+| TC-30 | Receive 50 units of a product                         | Stock increases by 50 and the cost price updates          | Pass   |

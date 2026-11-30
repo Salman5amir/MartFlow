@@ -53,9 +53,12 @@ namespace SuperShopManagement.Data
                 ("Sales.View",     "View orders and invoices",     "Sales"),
                 ("Sales.ViewAll",  "See orders of all cashiers",   "Sales"),
 				("Sales.Cancel",   "Cancel a completed sale",      "Sales"),
-				("Company.Manage", "Edit company settings",        "Administration")
-			};
-			foreach (var (code, name, group) in perms)
+                ("Company.Manage", "Edit company settings",        "Administration"),
+                ("Stock.View",     "View suppliers and purchases", "Stock"),
+                ("Stock.Receive",  "Receive stock from suppliers", "Stock"),
+                ("Stock.Manage",   "Create and edit suppliers",    "Stock")
+            };
+            foreach (var (code, name, group) in perms)
             {
                 if (!db.Permissions.Any(p => p.Code == code))
                     db.Permissions.Add(new Permission { Code = code, Name = name, GroupName = group });
@@ -86,7 +89,13 @@ namespace SuperShopManagement.Data
             EnsureGrant(db, "Admin", "Menu.View");
             EnsureGrant(db, "Admin", "Menu.Manage");
 			EnsureGrant(db, "Admin", "Company.Manage");
-			EnsureGrant(db, "Admin", "Products.View");
+
+            foreach (var code in new[] { "Stock.View", "Stock.Receive", "Stock.Manage" })
+            {
+                EnsureGrant(db, "Admin", code);
+                EnsureGrant(db, "Manager", code);
+            }
+            EnsureGrant(db, "Admin", "Products.View");
             EnsureGrant(db, "Admin", "Products.Manage");
             EnsureGrant(db, "Manager", "Products.View");
             EnsureGrant(db, "Manager", "Products.Manage");
@@ -117,8 +126,12 @@ namespace SuperShopManagement.Data
             EnsureMenu(db, "POS", "bi-cart4", "Pos", "Index", "Sales.Create", 7);
             EnsureMenu(db, "Orders", "bi-receipt", "Orders", "Index", "Sales.View", 8);
 			EnsureMenu(db, "Company Settings", "bi-building-gear", "Company", "Index", "Company.Manage", 90);
+            EnsureMenu(db, "Receive Stock", "bi-box-arrow-in-down", "Purchases", "Create", "Stock.Receive", 9);
+            EnsureMenu(db, "Purchases", "bi-truck", "Purchases", "Index", "Stock.View", 10);
+            EnsureMenu(db, "Suppliers", "bi-person-lines-fill", "Suppliers", "Index", "Stock.View", 11);
 
-			SeedCatalog(db);
+            SeedCatalog(db);
+            SeedSuppliers(db);
 
             // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");
@@ -170,6 +183,16 @@ namespace SuperShopManagement.Data
                 }
                 db.SaveChanges();
             }
+        }
+        // Two sample suppliers so the screens have something to pick (only when the table is empty)
+        private static void SeedSuppliers(AppDbContext db)
+        {
+            if (db.Suppliers.Any()) return;
+
+            db.Suppliers.AddRange(
+                new Supplier { Name = "Fresh Foods Wholesale", ContactPerson = "Rahim Uddin", Phone = "01711111111", Address = "Chattogram" },
+                new Supplier { Name = "City Distributors Ltd.", ContactPerson = "Karim Hossain", Phone = "01822222222", Address = "Dhaka" });
+            db.SaveChanges();
         }
         private static void EnsureGrant(AppDbContext db, string roleName, string permissionCode)
         {

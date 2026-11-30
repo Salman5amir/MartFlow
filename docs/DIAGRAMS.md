@@ -12,6 +12,10 @@ erDiagram
     USER ||--o{ ORDER : "serves as cashier"
     ORDER ||--|{ ORDER_ITEM : contains
     PRODUCT ||--o{ ORDER_ITEM : "is sold in"
+    SUPPLIER ||--o{ PURCHASE : delivers
+    USER ||--o{ PURCHASE : "receives"
+    PURCHASE ||--|{ PURCHASE_ITEM : contains
+    PRODUCT ||--o{ PURCHASE_ITEM : "is received in"
 
     COMPANY {
         int Id PK
@@ -19,9 +23,9 @@ erDiagram
         string Address
         string Phone
         string Email
+        string LogoUrl
         bool IsActive
         datetime CreatedAt
-        string LogoUrl
     }
     USER_ROLE {
         int Id PK
@@ -109,13 +113,42 @@ erDiagram
         int Quantity
         decimal LineTotal
     }
+    SUPPLIER {
+        int Id PK
+        string Name UK
+        string ContactPerson
+        string Phone
+        string Email
+        string Address
+        bool IsActive
+    }
+    PURCHASE {
+        int Id PK
+        string ReferenceNo UK
+        datetime PurchaseDate
+        string SupplierInvoiceNo
+        decimal TotalCost
+        string Notes
+        int SupplierId FK
+        int ReceivedById FK
+    }
+    PURCHASE_ITEM {
+        int Id PK
+        int PurchaseId FK
+        int ProductId FK
+        string ProductName
+        int Quantity
+        decimal UnitCost
+        decimal LineTotal
+    }
 ```
 
 Notes:
 
 - `MENU_ITEM.PermissionCode` refers to `PERMISSION.Code` by value (not a foreign key), so a menu link is shown only to roles holding that permission.
-- `ORDER_ITEM` copies the product name, price and cost at the time of sale, so old invoices never change when a product changes.
+- `ORDER_ITEM` and `PURCHASE_ITEM` copy the product name and prices at the time of the transaction, so old documents never change.
 - `ORDER.Channel` is `POS` today. Online orders will use the same table later.
+- Stock (`PRODUCT.StockQuantity`) changes only through sales, cancelled sales and purchases.
 
 ## 2. Use Case Diagram
 
@@ -143,6 +176,10 @@ flowchart LR
         UC13(View all orders)
         UC14(Cancel a sale)
         UC15(Export tables to Excel / PDF)
+        UC16(Edit company settings)
+        UC17(View suppliers and purchases)
+        UC18(Receive stock from a supplier)
+        UC19(Manage suppliers)
     end
 
     Guest --> UC1
@@ -163,6 +200,9 @@ flowchart LR
     Manager --> UC13
     Manager --> UC14
     Manager --> UC15
+    Manager --> UC17
+    Manager --> UC18
+    Manager --> UC19
     Admin --> UC2
     Admin --> UC3
     Admin --> UC4
@@ -176,6 +216,10 @@ flowchart LR
     Admin --> UC13
     Admin --> UC14
     Admin --> UC15
+    Admin --> UC16
+    Admin --> UC17
+    Admin --> UC18
+    Admin --> UC19
 ```
 
 Permissions are editable from the Roles screen, so this diagram shows the default setup. Any role holding the "view" permission of a screen can also export that screen's table.
@@ -190,8 +234,8 @@ classDiagram
         +string Address
         +string Phone
         +string Email
-        +bool IsActive
         +string LogoUrl
+        +bool IsActive
     }
     class UserRole {
         +int Id
@@ -266,6 +310,28 @@ classDiagram
         +int Quantity
         +decimal LineTotal
     }
+    class Supplier {
+        +int Id
+        +string Name
+        +string ContactPerson
+        +string Phone
+        +string Email
+        +bool IsActive
+    }
+    class Purchase {
+        +int Id
+        +string ReferenceNo
+        +DateTime PurchaseDate
+        +string SupplierInvoiceNo
+        +decimal TotalCost
+    }
+    class PurchaseItem {
+        +int Id
+        +string ProductName
+        +int Quantity
+        +decimal UnitCost
+        +decimal LineTotal
+    }
     class AccountController {
         +Login()
         +Register()
@@ -296,6 +362,9 @@ classDiagram
         +Toggle()
         +Delete()
     }
+    class CompanyController {
+        +Index()
+    }
     class ProductsController {
         +Index()
         +GetData()
@@ -324,13 +393,34 @@ classDiagram
         +ExportExcel()
         +ExportPdf()
     }
+    class SuppliersController {
+        +Index()
+        +GetData()
+        +Create()
+        +Edit()
+        +ExportExcel()
+        +ExportPdf()
+    }
+    class PurchasesController {
+        +Index()
+        +GetData()
+        +Create()
+        +SearchProducts()
+        +Details()
+        +ExportExcel()
+        +ExportPdf()
+    }
     class ExportHelper {
         +ToExcel()
         +ToPdf()
     }
     class ImageHelper {
-        +SaveProductImageAsync()
-        +DeleteProductImage()
+        +SaveImageAsync()
+        +DeleteImage()
+    }
+    class CompanyInfoService {
+        +GetAsync()
+        +Clear()
     }
     class AppDbContext
 
@@ -342,19 +432,30 @@ classDiagram
     User "1" --> "*" Order : cashier
     Order "1" --> "*" OrderItem
     Product "1" --> "*" OrderItem
+    Supplier "1" --> "*" Purchase
+    User "1" --> "*" Purchase : receives
+    Purchase "1" --> "*" PurchaseItem
+    Product "1" --> "*" PurchaseItem
 
     AccountController ..> AppDbContext
     UsersController ..> AppDbContext
     RolesController ..> AppDbContext
     MenuController ..> AppDbContext
+    CompanyController ..> AppDbContext
     ProductsController ..> AppDbContext
     CategoriesController ..> AppDbContext
     PosController ..> AppDbContext
     OrdersController ..> AppDbContext
+    SuppliersController ..> AppDbContext
+    PurchasesController ..> AppDbContext
     UsersController ..> ExportHelper
     ProductsController ..> ExportHelper
     OrdersController ..> ExportHelper
+    SuppliersController ..> ExportHelper
+    PurchasesController ..> ExportHelper
     ProductsController ..> ImageHelper
+    CompanyController ..> ImageHelper
+    CompanyController ..> CompanyInfoService
 ```
 
 ## 4. Sequence Diagram: Login
@@ -413,7 +514,34 @@ sequenceDiagram
     end
 ```
 
-## 6. Activity Diagram: Request authorization
+## 6. Sequence Diagram: Receive stock
+
+```mermaid
+sequenceDiagram
+    actor M as Manager
+    participant B as Browser (Receive stock screen)
+    participant P as PurchasesController
+    participant D as Database
+
+    M->>B: Choose supplier, add products, quantities and costs
+    B->>P: POST /Purchases/Create
+    P->>D: Check supplier and products are active
+    alt Invalid supplier, product, quantity or cost
+        P-->>B: Error message
+    else Valid
+        P->>D: Begin transaction
+        loop Each product
+            P->>D: Add quantity to stock and set new cost price
+        end
+        P->>D: Save purchase and purchase items
+        P->>D: Set reference number PUR-000000
+        P->>D: Commit
+        P-->>B: Purchase id
+        B->>B: Open goods-received page
+    end
+```
+
+## 7. Activity Diagram: Request authorization
 
 ```mermaid
 flowchart TD
@@ -426,7 +554,7 @@ flowchart TD
     E -- No --> F[Show Access Denied]
 ```
 
-## 7. Activity Diagram: Server-side grid
+## 8. Activity Diagram: Server-side grid
 
 ```mermaid
 flowchart TD
@@ -440,4 +568,13 @@ flowchart TD
     G -- Search or filter --> B
     G -- Excel or PDF --> H[Server exports ALL matching rows]
     H --> I([File downloads])
+```
+
+## 9. Stock flow
+
+```mermaid
+flowchart LR
+    S[Supplier delivery] -->|Receive stock| P[(Product stock)]
+    P -->|POS sale| C[Customer]
+    C -.->|Cancel sale| P
 ```

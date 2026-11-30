@@ -17,6 +17,9 @@ namespace SuperShopManagement.Data
         public DbSet<Product> Products { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<Supplier> Suppliers { get; set; }
+        public DbSet<Purchase> Purchases { get; set; }
+        public DbSet<PurchaseItem> PurchaseItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -79,6 +82,32 @@ namespace SuperShopManagement.Data
                 .HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<OrderItem>()
+                .HasOne(i => i.Product).WithMany()
+                .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+
+            // ---------- Suppliers and purchases ----------
+            modelBuilder.Entity<Supplier>().HasIndex(s => s.Name).IsUnique();
+
+            modelBuilder.Entity<Purchase>().HasIndex(p => p.ReferenceNo).IsUnique();
+            modelBuilder.Entity<Purchase>().HasIndex(p => p.PurchaseDate);
+            modelBuilder.Entity<Purchase>().Property(p => p.TotalCost).HasPrecision(18, 2);
+
+            modelBuilder.Entity<Purchase>()
+                .HasOne(p => p.Supplier).WithMany(s => s.Purchases)
+                .HasForeignKey(p => p.SupplierId).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Purchase>()
+                .HasOne(p => p.ReceivedBy).WithMany()
+                .HasForeignKey(p => p.ReceivedById).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PurchaseItem>().Property(i => i.UnitCost).HasPrecision(18, 2);
+            modelBuilder.Entity<PurchaseItem>().Property(i => i.LineTotal).HasPrecision(18, 2);
+
+            modelBuilder.Entity<PurchaseItem>()
+                .HasOne(i => i.Purchase).WithMany(p => p.Items)
+                .HasForeignKey(i => i.PurchaseId).OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PurchaseItem>()
                 .HasOne(i => i.Product).WithMany()
                 .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
         }
