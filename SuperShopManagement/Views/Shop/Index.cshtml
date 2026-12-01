@@ -1,0 +1,141 @@
+﻿@model List<SuperShopManagement.Models.Category>
+@{
+    ViewData["Title"] = "Shop";
+    Layout = "_ShopLayout";
+}
+
+<section class="shop-hero">
+    <div>
+        <h1>Fresh groceries, delivered to your door.</h1>
+        <p>Browse the shelves, add to your cart and pay cash on delivery.</p>
+    </div>
+    <i class="bi bi-basket3 hero-icon"></i>
+</section>
+
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+    <div class="cat-pills" id="pills">
+        <button type="button" class="cat-pill" data-cat="">All</button>
+        @foreach (var c in Model)
+        {
+            <button type="button" class="cat-pill" data-cat="@c.Id">@c.Name</button>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <small class="text-muted" id="count"></small>
+        <select id="sortSel" class="form-select form-select-sm" style="width:170px">
+            <option value="name">Name A to Z</option>
+            <option value="priceasc">Price: low to high</option>
+            <option value="pricedesc">Price: high to low</option>
+            <option value="newest">Newest first</option>
+        </select>
+    </div>
+</div>
+
+<div id="grid" class="product-grid"></div>
+<div id="empty" class="text-center text-muted py-5" style="display:none">No products found.</div>
+<div id="pager" class="mt-4"></div>
+
+@section Scripts {
+    <script>
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toFixed(2);
+        const productsUrl = '@Url.Action("Products", "Shop")';
+
+        const q = new URLSearchParams(location.search);
+        const state = { search: q.get("search") || "", categoryId: q.get("categoryId") || "", sort: "name", page: 1 };
+        let current = [];
+
+        function markPill() {
+            document.querySelectorAll('#pills .cat-pill').forEach(b =>
+                b.classList.toggle('active', b.dataset.cat === String(state.categoryId)));
+        }
+
+        async function load() {
+            $('grid').classList.add('loading');
+            try {
+                const params = new URLSearchParams({
+                    search: state.search, categoryId: state.categoryId, sort: state.sort, page: state.page, size: 12
+                });
+                const res = await fetch(productsUrl + '?' + params.toString());
+                const data = await res.json();
+                current = data.items;
+                state.page = data.page;
+                render(data);
+            } catch (e) {
+                toast('Could not load products. Please try again.', 'warn');
+            }
+            $('grid').classList.remove('loading');
+        }
+
+        function card(p) {
+            const out = p.stock <= 0;
+            const img = p.imageUrl
+                ? '<img src="' + esc(p.imageUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'" />' : '';
+            const stockText = out ? 'Out of stock' : (p.stock <= 5 ? 'Only ' + p.stock + ' left' : 'In stock');
+            const stockCls = out ? 'out' : (p.stock <= 5 ? 'low' : '');
+            return '<div class="product-card">' +
+                '<div class="product-img"><i class="bi bi-image"></i>' + img + '</div>' +
+                '<div class="product-cat">' + esc(p.category) + '</div>' +
+                '<div class="product-name">' + esc(p.name) + '</div>' +
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                '<span class="product-price">' + money(p.price) + '</span>' +
+                '<span class="product-stock ' + stockCls + '">' + stockText + '</span></div>' +
+                '<button type="button" class="btn btn-brand btn-sm w-100 mt-auto" style="padding:.5rem" ' +
+                (out ? 'disabled' : 'data-add="' + p.id + '"') + '>' +
+                (out ? 'Unavailable' : '<i class="bi bi-cart-plus me-1"></i>Add to cart') + '</button></div>';
+        }
+
+        function render(data) {
+            $('grid').innerHTML = current.map(card).join('');
+            $('empty').style.display = current.length ? 'none' : 'block';
+            $('count').textContent = data.total + (data.total === 1 ? ' product' : ' products');
+            renderPager(data.page, data.totalPages);
+            markPill();
+        }
+
+        function li(label, target, disabled, active) {
+            return '<li class="page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '') + '">' +
+                '<a class="page-link" href="#" data-page="' + target + '">' + label + '</a></li>';
+        }
+
+        function renderPager(page, totalPages) {
+            if (totalPages <= 1) { $('pager').innerHTML = ''; return; }
+            let html = '<ul class="pagination justify-content-center mb-0">' + li('Previous', page - 1, page <= 1);
+            for (let i = Math.max(1, page - 2); i <= Math.min(totalPages, page + 2); i++)
+                html += li(i, i, false, i === page);
+            $('pager').innerHTML = html + li('Next', page + 1, page >= totalPages) + '</ul>';
+        }
+
+        $('pager').addEventListener('click', function (e) {
+            const a = e.target.closest('[data-page]');
+            if (!a) return;
+            e.preventDefault();
+            if (a.parentElement.classList.contains('disabled')) return;
+            state.page = Number(a.dataset.page);
+            load();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        $('pills').addEventListener('click', function (e) {
+            const b = e.target.closest('.cat-pill');
+            if (!b) return;
+            state.categoryId = b.dataset.cat;
+            state.page = 1;
+            load();
+        });
+
+        $('sortSel').addEventListener('change', function () { state.sort = this.value; state.page = 1; load(); });
+
+        $('grid').addEventListener('click', function (e) {
+            const b = e.target.closest('[data-add]');
+            if (!b) return;
+            const p = current.find(x => x.id === Number(b.dataset.add));
+            if (!p) return;
+            const ok = Cart.add(p.id, 1, p.stock);
+            toast(ok ? '"' + p.name + '" was added to your cart'
+                : 'Only ' + p.stock + ' ' + p.unit + ' available', ok ? 'ok' : 'warn');
+        });
+
+        load();
+    </script>
+}

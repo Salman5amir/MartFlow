@@ -42,6 +42,15 @@ namespace SuperShopManagement.Models
         [MaxLength(200)]
         public string? CancelReason { get; set; }
 
+        // ----- online orders -----
+        public int? CustomerId { get; set; }
+        public User? Customer { get; set; }
+
+        [MaxLength(300)]
+        public string? DeliveryAddress { get; set; }
+
+        public decimal DeliveryFee { get; set; }
+
         public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     }
 }

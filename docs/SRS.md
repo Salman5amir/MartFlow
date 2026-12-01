@@ -31,12 +31,16 @@
 | FR-19 | The server shall calculate all prices and totals from database values, not from browser input.                           | Done    |
 | FR-20 | Cancelling a completed sale shall restore the sold quantities to stock.                                                  | Done    |
 | FR-21 | A cashier shall see only their own orders unless granted permission to see all.                                          | Done    |
-| FR-22 | The system shall provide an online storefront for customers.                                                             | Planned |
+| FR-22 | The system shall provide an online storefront for customers.                                                             | Done    |
 | FR-23 | The system shall support delivery assignment and order tracking for both company and customer.                           | Planned |
 | FR-24 | The system shall provide an AI chatbot (Gemini) that answers shop questions.                                             | Planned |
 | FR-25 | The system shall display the company name (MartFlow) in the interface and on invoices.                                   | Done    |
 | FR-26 | An Admin shall edit the company name, address, phone, email and logo, and the interface and invoices shall display them. | Done    |
 | FR-27 | The system shall manage suppliers and record goods received, increasing stock and updating the cost price.               | Done    |
+| FR-28 | A visitor shall be able to browse products, search, filter by category and add items to a cart without logging in.       | Done    |
+| FR-29 | A logged-in customer shall place a cash-on-delivery order; the server calculates prices, delivery fee and totals.        | Done    |
+| FR-30 | A customer shall view and cancel (while pending) only their own orders.                                                  | Done    |
+| FR-31 | Staff shall confirm, complete or cancel online orders; cancelling restores stock.                                        | Done    |
 
 ## 3. Non-functional requirements
 
@@ -90,3 +94,4 @@ ASP.NET Core MVC, EF Core and PostgreSQL; developed with Visual Studio.
 | TC-28 | Cashier opens /Orders                                 | Sees only their own sales, no Cancel button               | Pass   |
 | TC-29 | Change the company name in settings                   | Sidebar, title, login page and invoices show the new name | Pass   |
 | TC-30 | Receive 50 units of a product                         | Stock increases by 50 and the cost price updates          | Pass   |
+| TC-31 | Two customers order the last unit                     | Second order refused, no order created                    | Pass   |

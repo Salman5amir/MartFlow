@@ -156,6 +156,9 @@ namespace SuperShopManagement.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CustomerName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -163,6 +166,14 @@ namespace SuperShopManagement.Migrations
                     b.Property<string>("CustomerPhone")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("DeliveryAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal>("DeliveryFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal>("Discount")
                         .HasPrecision(18, 2)
@@ -205,6 +216,8 @@ namespace SuperShopManagement.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CashierId");
+
+                    b.HasIndex("CustomerId");
 
                     b.HasIndex("InvoiceNo")
                         .IsUnique();
@@ -578,7 +591,14 @@ namespace SuperShopManagement.Migrations
                         .HasForeignKey("CashierId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SuperShopManagement.Models.User", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Cashier");
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("SuperShopManagement.Models.OrderItem", b =>

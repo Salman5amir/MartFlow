@@ -40,6 +40,7 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - Printable invoices; old invoices keep the price and name at the time of sale
 - Orders list with cancel, which restores the stock; cashiers see only their own orders
 - Suppliers and purchases: receive stock, update cost price, printable goods-received note
+- Online storefront: public product browsing, cart, cash-on-delivery checkout, customer order history, staff order processing
 
 **Data tables (every table)**
 
@@ -55,7 +56,7 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - [x] Sales (POS) and invoices
 - [x] Grid standard: pagination, Tabulator, Excel and PDF
 - [x] Inventory and Purchases (add stock)
-- [ ] Online storefront and customer orders
+- [x] Online storefront and customer orders
 - [ ] Delivery, map and tracking
 - [ ] AI chatbot (Gemini)
 - [ ] Reports and dashboard

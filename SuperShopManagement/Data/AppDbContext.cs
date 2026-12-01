@@ -68,6 +68,11 @@ namespace SuperShopManagement.Data
             modelBuilder.Entity<Order>().Property(o => o.Discount).HasPrecision(18, 2);
             modelBuilder.Entity<Order>().Property(o => o.Total).HasPrecision(18, 2);
             modelBuilder.Entity<Order>().Property(o => o.PaidAmount).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.DeliveryFee).HasPrecision(18, 2);
+
+            modelBuilder.Entity<Order>()
+                .HasOne(o => o.Customer).WithMany()
+                .HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Order>()
                 .HasOne(o => o.Cashier).WithMany()

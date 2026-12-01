@@ -102,6 +102,9 @@ erDiagram
         int CashierId FK
         datetime CancelledAt
         string CancelReason
+        CustomerId
+        DeliveryAddress
+        DeliveryFee
     }
     ORDER_ITEM {
         int Id PK

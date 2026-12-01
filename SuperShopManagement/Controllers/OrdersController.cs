@@ -142,13 +142,13 @@ namespace SuperShopManagement.Controllers
             return View(order);
         }
 
-        // ---------- CANCEL A SALE (puts the stock back) ----------
+        // ---------- CANCEL AN ORDER (puts the stock back) ----------
         [HttpPost, ValidateAntiForgeryToken, HasPermission("Sales.Cancel")]
         public async Task<IActionResult> Cancel(int id, string? reason)
         {
             var order = await _db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
             if (order == null) return Json(new { ok = false, message = "Order not found." });
-            if (order.Status != "Completed") return Json(new { ok = false, message = "This order is already cancelled." });
+            if (order.Status == "Cancelled") return Json(new { ok = false, message = "This order is already cancelled." });
 
             reason = reason?.Trim();
             if (reason?.Length > 200) reason = reason[..200];
@@ -171,6 +171,25 @@ namespace SuperShopManagement.Controllers
 
             await tx.CommitAsync();
             return Json(new { ok = true, message = $"Invoice {order.InvoiceNo} was cancelled and the stock was restored." });
+        }
+
+        // ---------- ONLINE ORDER STATUS: Pending -> Confirmed -> Completed ----------
+        [HttpPost, ValidateAntiForgeryToken, HasPermission("Sales.Process")]
+        public async Task<IActionResult> UpdateStatus(int id, string status)
+        {
+            var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == id);
+            if (order == null) return Json(new { ok = false, message = "Order not found." });
+
+            var allowed = (order.Status, status) is ("Pending", "Confirmed") or ("Confirmed", "Completed");
+            if (!allowed)
+                return Json(new { ok = false, message = "This status change is not allowed." });
+
+            order.Status = status;
+            if (status == "Completed")
+                order.PaidAmount = order.Total;     // the cash was collected on delivery
+
+            await _db.SaveChangesAsync();
+            return Json(new { ok = true, message = $"Invoice {order.InvoiceNo} is now {status}." });
         }
 
         // ---------- helpers ----------

@@ -10,6 +10,8 @@ namespace SuperShopManagement.Controllers
     {
         public IActionResult Index()
         {
+            // Customers belong in the shop, not on the staff dashboard
+            if (User.IsInRole("Customer")) return RedirectToAction("Index", "Shop");
             return View();
         }
 

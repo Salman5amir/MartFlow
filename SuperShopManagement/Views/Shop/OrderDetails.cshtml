@@ -1,0 +1,119 @@
+﻿@model SuperShopManagement.Models.Order
+@{
+    ViewData["Title"] = "Order " + Model.InvoiceNo;
+    Layout = "_ShopLayout";
+    var placed = Context.Request.Query.ContainsKey("placed");
+    var step = Model.Status switch { "Pending" => 1, "Confirmed" => 2, "Completed" => 3, _ => 0 };
+    var labels = new[] { "Order placed", "Confirmed", "Delivered" };
+}
+
+@Html.AntiForgeryToken()
+
+<div id="alertBox">
+    @if (placed)
+    {
+        <div class="alert alert-success"><i class="bi bi-check-circle me-2"></i>Thank you! Your order was placed. You will pay cash on delivery.</div>
+    }
+</div>
+
+<div class="card-soft" style="max-width:860px">
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">Order @Model.InvoiceNo</h4>
+            <div class="text-muted small">Placed on @Model.OrderDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+        </div>
+        <div id="statusBadge"></div>
+    </div>
+
+    @if (Model.Status == "Cancelled")
+    {
+        <div class="alert alert-secondary">
+            This order was cancelled.
+            @if (!string.IsNullOrWhiteSpace(Model.CancelReason))
+            {
+                <span>(@Model.CancelReason)</span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="track">
+            @for (var i = 0; i < labels.Length; i++)
+            {
+                var done = (i + 1) <= step;
+                <div class="track-step @(done ? "done" : "")">
+                    <div class="dot">@(done ? "✓" : (i + 1).ToString())</div>
+                    <div>@labels[i]</div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="row small mb-3">
+        <div class="col-md-6">
+            <div class="fw-semibold">Deliver to</div>
+            <div>@Model.CustomerName</div>
+            <div>@Model.CustomerPhone</div>
+            <div>@Model.DeliveryAddress</div>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <div class="fw-semibold">Payment</div>
+            <div>@Model.PaymentMethod</div>
+            <div>@(Model.Status == "Completed" ? "Paid" : "To pay on delivery")</div>
+        </div>
+    </div>
+
+    <table class="table align-middle">
+        <thead><tr><th>Item</th><th class="text-end">Price</th><th class="text-end">Qty</th><th class="text-end">Total</th></tr></thead>
+        <tbody>
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td>@i.ProductName</td>
+                    <td class="text-end">@i.UnitPrice.ToString("N2")</td>
+                    <td class="text-end">@i.Quantity</td>
+                    <td class="text-end">@i.LineTotal.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="d-flex justify-content-end">
+        <table class="table table-sm w-auto mb-0">
+            <tr><td class="text-muted">Subtotal</td><td class="text-end">৳ @Model.SubTotal.ToString("N2")</td></tr>
+            <tr><td class="text-muted">Delivery</td><td class="text-end">@(Model.DeliveryFee == 0 ? "Free" : "৳ " + Model.DeliveryFee.ToString("N2"))</td></tr>
+            <tr class="fw-bold fs-5"><td>Total</td><td class="text-end">৳ @Model.Total.ToString("N2")</td></tr>
+        </table>
+    </div>
+
+    <div class="mt-4 d-flex flex-wrap gap-2">
+        <a asp-action="MyOrders" class="btn btn-light">All my orders</a>
+        <a asp-action="Index" class="btn btn-outline-success">Continue shopping</a>
+        @if (Model.Status == "Pending")
+        {
+            <button type="button" id="btnCancel" class="btn btn-outline-danger ms-auto">Cancel this order</button>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("statusBadge").innerHTML = statusBadge('@Model.Status');
+
+        const btn = document.getElementById("btnCancel");
+        if (btn) {
+            btn.addEventListener("click", async function () {
+                if (!confirm("Cancel this order?")) return;
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                const res = await fetch('@Url.Action("CancelMyOrder", "Shop")', {
+                    method: "POST",
+                    headers: { "RequestVerificationToken": token, "Content-Type": "application/x-www-form-urlencoded" },
+                    body: "id=@Model.Id"
+                });
+                const data = await res.json();
+                if (data.ok) { window.location.reload(); return; }
+                showAlert(data.message, "danger");
+            });
+        }
+    </script>
+}

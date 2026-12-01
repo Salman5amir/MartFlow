@@ -1,0 +1,137 @@
+﻿@{
+    ViewData["Title"] = "Your cart";
+    Layout = "_ShopLayout";
+}
+
+<h3 class="fw-bold mb-3"><i class="bi bi-cart3 me-2"></i>Your cart</h3>
+
+<div id="alertBox"></div>
+
+<div id="emptyBox" class="card-soft text-center py-5" style="display:none">
+    <i class="bi bi-cart-x fs-1 text-muted"></i>
+    <h5 class="mt-2">Your cart is empty</h5>
+    <a asp-controller="Shop" asp-action="Index" class="btn btn-brand mt-2">Start shopping</a>
+</div>
+
+<div id="cartBox" class="row g-3" style="display:none">
+    <div class="col-lg-8">
+        <div class="card-soft" id="lines"></div>
+        <a asp-controller="Shop" asp-action="Index" class="btn btn-light mt-3"><i class="bi bi-arrow-left me-1"></i>Continue shopping</a>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-soft summary-box">
+            <h5 class="fw-bold mb-3">Order summary</h5>
+            <div class="d-flex justify-content-between"><span>Subtotal</span><span id="sSub"></span></div>
+            <div class="d-flex justify-content-between mt-2"><span>Delivery</span><span id="sFee"></span></div>
+            <div class="form-text" id="sHint"></div>
+            <div class="d-flex justify-content-between fs-5 fw-bold border-top mt-3 pt-3"><span>Total</span><span id="sTotal"></span></div>
+            <div class="small text-muted mt-1">Pay cash when your order arrives.</div>
+            <a id="btnCheckout" asp-controller="Shop" asp-action="Checkout" class="btn btn-brand w-100 mt-3">Checkout</a>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <div class="form-text text-center">You will be asked to sign in.</div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toFixed(2);
+        const cartUrl = '@Url.Action("CartItems", "Shop")';
+
+        let products = {};      // id -> product info from the server
+        let fee = 60, freeOver = 1000;
+
+        async function init() {
+            let items = Cart.get();
+            if (!items.length) { render(); return; }
+
+            try {
+                const res = await fetch(cartUrl + '?ids=' + items.map(x => x.id).join(','));
+                const data = await res.json();
+                products = {};
+                data.items.forEach(p => products[p.id] = p);
+                fee = data.deliveryFee; freeOver = data.freeOver;
+            } catch (e) {
+                showAlert('Could not load your cart. Please try again.', 'danger');
+                return;
+            }
+
+            // Keep the cart in line with what the shop really has
+            const fixed = [], notes = [];
+            items.forEach(x => {
+                const p = products[x.id];
+                if (!p || p.stock <= 0) { notes.push('An unavailable item was removed from your cart.'); return; }
+                if (x.qty > p.stock) { x.qty = p.stock; notes.push('"' + p.name + '" quantity was reduced to the stock available.'); }
+                fixed.push(x);
+            });
+            if (notes.length) { Cart.save(fixed); showAlert([...new Set(notes)].join(' '), 'warning'); }
+            render();
+        }
+
+        function render() {
+            const items = Cart.get();
+            $('emptyBox').style.display = items.length ? 'none' : 'block';
+            $('cartBox').style.display = items.length ? '' : 'none';
+            if (!items.length) return;
+
+            $('lines').innerHTML = items.map(x => {
+                const p = products[x.id];
+                if (!p) return '';
+                const img = p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" onerror="this.style.display=\'none\'" />' : '';
+                return '<div class="cart-row" data-id="' + p.id + '">' +
+                    '<div class="thumb"><i class="bi bi-image"></i>' + img + '</div>' +
+                    '<div class="flex-grow-1"><div class="fw-semibold">' + esc(p.name) + '</div>' +
+                    '<small class="text-muted">' + money(p.price) + ' / ' + esc(p.unit) + '</small></div>' +
+                    '<div class="qty"><button type="button" class="btn btn-sm btn-light" data-act="dec">&minus;</button>' +
+                    '<input type="number" class="form-control form-control-sm" data-act="qty" min="1" max="' + p.stock + '" value="' + x.qty + '" />' +
+                    '<button type="button" class="btn btn-sm btn-light" data-act="inc">+</button></div>' +
+                    '<div class="fw-semibold text-end" style="width:100px">' + money(p.price * x.qty) + '</div>' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger" data-act="del"><i class="bi bi-x"></i></button></div>';
+            }).join('');
+            totals();
+        }
+
+        function totals() {
+            const sub = Cart.get().reduce((s, x) => s + (products[x.id] ? products[x.id].price * x.qty : 0), 0);
+            const f = sub >= freeOver ? 0 : fee;
+            $('sSub').textContent = money(sub);
+            $('sFee').textContent = f === 0 ? 'Free' : money(f);
+            $('sHint').textContent = f === 0 ? '' : 'Free delivery on orders of ' + money(freeOver) + ' or more.';
+            $('sTotal').textContent = money(sub + f);
+        }
+
+        $('lines').addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-act]');
+            if (!btn || btn.tagName === 'INPUT') return;
+            const id = Number(btn.closest('.cart-row').dataset.id);
+            const p = products[id];
+            const line = Cart.get().find(x => x.id === id);
+            if (!p || !line) return;
+
+            if (btn.dataset.act === 'del') Cart.remove(id);
+            if (btn.dataset.act === 'dec') Cart.setQty(id, line.qty - 1);
+            if (btn.dataset.act === 'inc') {
+                if (line.qty + 1 > p.stock) toast('Only ' + p.stock + ' available.', 'warn');
+                else Cart.setQty(id, line.qty + 1);
+            }
+            render();
+        });
+
+        $('lines').addEventListener('change', function (e) {
+            if (e.target.dataset.act !== 'qty') return;
+            const id = Number(e.target.closest('.cart-row').dataset.id);
+            const p = products[id];
+            if (!p) return;
+            let n = parseInt(e.target.value, 10);
+            if (isNaN(n) || n < 1) n = 1;
+            if (n > p.stock) { n = p.stock; toast('Only ' + p.stock + ' available.', 'warn'); }
+            Cart.setQty(id, n);
+            render();
+        });
+
+        init();
+    </script>
+}

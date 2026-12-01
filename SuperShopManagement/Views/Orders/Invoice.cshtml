@@ -46,6 +46,10 @@
             {
                 <div><span class="text-muted">Phone:</span> @Model.CustomerPhone</div>
             }
+            @if (!string.IsNullOrWhiteSpace(Model.DeliveryAddress))
+            {
+                <div><span class="text-muted">Deliver to:</span> @Model.DeliveryAddress</div>
+            }
         </div>
     </div>
 
@@ -80,6 +84,10 @@
         <table class="table table-sm w-auto mb-0">
             <tr><td class="text-muted">Subtotal</td><td class="text-end">৳ @Model.SubTotal.ToString("N2")</td></tr>
             <tr><td class="text-muted">Discount</td><td class="text-end">- ৳ @Model.Discount.ToString("N2")</td></tr>
+            @if (Model.DeliveryFee > 0)
+            {
+                <tr><td class="text-muted">Delivery</td><td class="text-end">৳ @Model.DeliveryFee.ToString("N2")</td></tr>
+            }
             <tr class="fw-bold fs-5"><td>Total</td><td class="text-end">৳ @Model.Total.ToString("N2")</td></tr>
             <tr><td class="text-muted">Paid (@Model.PaymentMethod)</td><td class="text-end">৳ @Model.PaidAmount.ToString("N2")</td></tr>
             @if (Model.PaymentMethod == "Cash" && change > 0)

@@ -56,7 +56,8 @@ namespace SuperShopManagement.Data
                 ("Company.Manage", "Edit company settings",        "Administration"),
                 ("Stock.View",     "View suppliers and purchases", "Stock"),
                 ("Stock.Receive",  "Receive stock from suppliers", "Stock"),
-                ("Stock.Manage",   "Create and edit suppliers",    "Stock")
+                ("Stock.Manage",   "Create and edit suppliers",    "Stock"),
+                ("Sales.Process",  "Confirm and complete online orders", "Sales")
             };
             foreach (var (code, name, group) in perms)
             {
@@ -95,6 +96,8 @@ namespace SuperShopManagement.Data
                 EnsureGrant(db, "Admin", code);
                 EnsureGrant(db, "Manager", code);
             }
+            EnsureGrant(db, "Admin", "Sales.Process");
+            EnsureGrant(db, "Manager", "Sales.Process");
             EnsureGrant(db, "Admin", "Products.View");
             EnsureGrant(db, "Admin", "Products.Manage");
             EnsureGrant(db, "Manager", "Products.View");

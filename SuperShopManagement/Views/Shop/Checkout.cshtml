@@ -1,0 +1,136 @@
+﻿@{
+    ViewData["Title"] = "Checkout";
+    Layout = "_ShopLayout";
+}
+
+@Html.AntiForgeryToken()
+
+<h3 class="fw-bold mb-3"><i class="bi bi-bag-check me-2"></i>Checkout</h3>
+
+<div id="emptyBox" class="card-soft text-center py-5" style="display:none">
+    <h5>Your cart is empty</h5>
+    <a asp-controller="Shop" asp-action="Index" class="btn btn-brand mt-2">Start shopping</a>
+</div>
+
+<div id="formBox" class="row g-3" style="display:none">
+    <div class="col-lg-7">
+        <div class="card-soft">
+            <h5 class="fw-bold mb-3">Delivery details</h5>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Full name</label>
+                    <input id="fName" class="form-control" maxlength="100" value="@ViewBag.Name" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Phone</label>
+                    <input id="fPhone" class="form-control" maxlength="20" value="@ViewBag.Phone" placeholder="01XXXXXXXXX" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Delivery address</label>
+                <textarea id="fAddress" class="form-control" rows="3" maxlength="300"
+                          placeholder="House, road, area, city"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Note for the shop (optional)</label>
+                <input id="fNotes" class="form-control" maxlength="300" />
+            </div>
+
+            <h6 class="fw-bold mt-4">Payment</h6>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" checked disabled />
+                <label class="form-check-label">Cash on delivery</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card-soft summary-box">
+            <h5 class="fw-bold mb-3">Your order</h5>
+            <div id="sLines" class="mb-2"></div>
+            <div class="d-flex justify-content-between"><span>Subtotal</span><span id="sSub"></span></div>
+            <div class="d-flex justify-content-between mt-2"><span>Delivery</span><span id="sFee"></span></div>
+            <div class="d-flex justify-content-between fs-5 fw-bold border-top mt-3 pt-3"><span>Total</span><span id="sTotal"></span></div>
+
+            <div id="alertBox" class="mt-3"></div>
+
+            <button type="button" id="btnPlace" class="btn btn-brand w-100 mt-2">
+                <i class="bi bi-check2-circle me-1"></i>Place order
+            </button>
+            <a asp-controller="Shop" asp-action="Cart" class="btn btn-light w-100 mt-2">Back to cart</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toFixed(2);
+        const cartUrl = '@Url.Action("CartItems", "Shop")';
+        const placeUrl = '@Url.Action("PlaceOrder", "Shop")';
+        const detailsBase = '@Url.Action("OrderDetails", "Shop")';
+
+        let products = {}, fee = 60, freeOver = 1000;
+
+        async function init() {
+            const items = Cart.get();
+            if (!items.length) { $('emptyBox').style.display = 'block'; return; }
+
+            try {
+                const res = await fetch(cartUrl + '?ids=' + items.map(x => x.id).join(','));
+                const data = await res.json();
+                data.items.forEach(p => products[p.id] = p);
+                fee = data.deliveryFee; freeOver = data.freeOver;
+            } catch (e) {
+                showAlert('Could not load your cart. Please try again.', 'danger');
+            }
+
+            $('formBox').style.display = '';
+            let sub = 0;
+            $('sLines').innerHTML = items.map(x => {
+                const p = products[x.id];
+                if (!p) return '';
+                sub += p.price * x.qty;
+                return '<div class="d-flex justify-content-between small py-1"><span>' + esc(p.name) +
+                    ' &times; ' + x.qty + '</span><span>' + money(p.price * x.qty) + '</span></div>';
+            }).join('');
+            const f = sub >= freeOver ? 0 : fee;
+            $('sSub').textContent = money(sub);
+            $('sFee').textContent = f === 0 ? 'Free' : money(f);
+            $('sTotal').textContent = money(sub + f);
+        }
+
+        $('btnPlace').addEventListener('click', async function () {
+            const items = Cart.get();
+            if (!items.length) { showAlert('Your cart is empty.', 'danger'); return; }
+
+            this.disabled = true;
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                const res = await fetch(placeUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({
+                        items: items.map(x => ({ productId: x.id, quantity: x.qty })),
+                        fullName: $('fName').value,
+                        phone: $('fPhone').value,
+                        address: $('fAddress').value,
+                        notes: $('fNotes').value
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    Cart.clear();
+                    window.location.href = detailsBase + '/' + data.orderId + '?placed=1';
+                    return;
+                }
+                showAlert(data.message, 'danger');
+            } catch (e) {
+                showAlert('Something went wrong. Please log in again and retry.', 'danger');
+            }
+            this.disabled = false;
+        });
+
+        init();
+    </script>
+}
