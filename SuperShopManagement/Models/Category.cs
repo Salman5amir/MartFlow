@@ -14,6 +14,9 @@ namespace SuperShopManagement.Models
 
         public bool IsActive { get; set; } = true;
 
+        [MaxLength(50)]
+        public string Icon { get; set; } = "bi-tag";
+
         public ICollection<Product> Products { get; set; } = new List<Product>();
     }
 }

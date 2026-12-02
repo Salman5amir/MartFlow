@@ -1,13 +1,35 @@
 ﻿@model List<SuperShopManagement.Models.MenuItem>
 @{
     var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+    // A link is active on its controller. If two links share a controller
+    // (for example Purchases/Index and Purchases/Create), the action decides.
+    Func<SuperShopManagement.Models.MenuItem, bool> isActive = m =>
+        string.Equals(current, m.Controller, StringComparison.OrdinalIgnoreCase) &&
+        (string.Equals(currentAction, m.Action, StringComparison.OrdinalIgnoreCase) ||
+         !Model.Any(o => o.Controller == m.Controller &&
+                         string.Equals(o.Action, currentAction, StringComparison.OrdinalIgnoreCase)));
+
+    var groups = Model
+        .GroupBy(m => string.IsNullOrWhiteSpace(m.GroupName) ? "General" : m.GroupName)
+        .OrderBy(g => g.Min(x => x.SortOrder))
+        .ToList();
 }
 <nav class="sidebar-nav">
-    @foreach (var m in Model)
+    @foreach (var g in groups)
     {
-        var active = string.Equals(current, m.Controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
-        <a class="side-link @active" asp-controller="@m.Controller" asp-action="@m.Action">
-            <i class="bi @m.Icon"></i><span>@m.Title</span>
-        </a>
+        <details class="side-group" data-group="@g.Key" open>
+            <summary>@g.Key <i class="bi bi-chevron-down"></i></summary>
+            <div class="side-links">
+                @foreach (var m in g.OrderBy(x => x.SortOrder))
+                {
+                    var active = isActive(m) ? "active" : "";
+                    <a class="side-link @active" asp-controller="@m.Controller" asp-action="@m.Action" title="@m.Description">
+                        <i class="bi @m.Icon"></i><span>@m.Title</span>
+                    </a>
+                }
+            </div>
+        </details>
     }
 </nav>

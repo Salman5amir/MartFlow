@@ -24,5 +24,11 @@ namespace SuperShopManagement.Models
         public int SortOrder { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        [Required, MaxLength(40)]
+        public string GroupName { get; set; } = "General";
+
+        [MaxLength(200)]
+        public string? Description { get; set; }
     }
 }

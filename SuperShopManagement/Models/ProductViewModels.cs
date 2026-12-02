@@ -65,6 +65,9 @@ namespace SuperShopManagement.Models
         [MaxLength(200)]
         public string? Description { get; set; }
 
+        [Required, MaxLength(50), RegularExpression(@"^bi-[a-z0-9-]+$", ErrorMessage = "Pick an icon from the grid.")]
+        public string Icon { get; set; } = "bi-tag";
+
         [Display(Name = "Active")]
         public bool IsActive { get; set; } = true;
     }

@@ -135,6 +135,8 @@ namespace SuperShopManagement.Data
 
             SeedCatalog(db);
             SeedSuppliers(db);
+            ApplyMenuGroups(db);
+            ApplyCategoryIcons(db);
 
             // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");
@@ -196,6 +198,60 @@ namespace SuperShopManagement.Data
                 new Supplier { Name = "Fresh Foods Wholesale", ContactPerson = "Rahim Uddin", Phone = "01711111111", Address = "Chattogram" },
                 new Supplier { Name = "City Distributors Ltd.", ContactPerson = "Karim Hossain", Phone = "01822222222", Address = "Dhaka" });
             db.SaveChanges();
+        }
+
+        // Groups, a clean sort order and hover text for the built-in menu items.
+        // Only items still in the default "General" group are touched, so later edits
+        // made in Menu Manager are never overwritten.
+        private static void ApplyMenuGroups(AppDbContext db)
+        {
+            var map = new Dictionary<string, (string Group, int Sort, string Tip)>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Home/Index"] = ("Main", 1, "Your dashboard and the permissions you have."),
+                ["Pos/Index"] = ("Sales", 10, "Sell at the counter: scan or search products, take payment, print an invoice."),
+                ["Orders/Index"] = ("Sales", 11, "Review counter and online orders. Confirm, complete or cancel them."),
+                ["Products/Index"] = ("Inventory", 20, "Products, prices, stock levels and photos."),
+                ["Categories/Index"] = ("Inventory", 21, "Group products into categories with icons."),
+                ["Purchases/Create"] = ("Inventory", 22, "Record goods received from a supplier. Stock goes up."),
+                ["Purchases/Index"] = ("Inventory", 23, "History of goods received, with printable receipts."),
+                ["Suppliers/Index"] = ("Inventory", 24, "Supplier contact details."),
+                ["Users/Index"] = ("Administration", 30, "Staff and customer accounts and their roles."),
+                ["Roles/Index"] = ("Administration", 31, "Create roles and choose what each role can do."),
+                ["Menu/Index"] = ("Administration", 32, "Choose which links appear in this sidebar."),
+                ["Company/Index"] = ("Administration", 33, "Company name, contact details and logo."),
+                ["Admin/Index"] = ("Administration", 34, "Administrator panel.")
+            };
+
+            var changed = false;
+            foreach (var m in db.MenuItems.Where(x => x.GroupName == "General").ToList())
+            {
+                if (!map.TryGetValue(m.Controller + "/" + m.Action, out var info)) continue;
+                m.GroupName = info.Group;
+                m.SortOrder = info.Sort;
+                m.Description ??= info.Tip;
+                changed = true;
+            }
+            if (changed) db.SaveChanges();
+        }
+
+        // Icons for the sample categories (only while they still have the default icon)
+        private static void ApplyCategoryIcons(AppDbContext db)
+        {
+            var icons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Grocery"] = "bi-basket3",
+                ["Beverages"] = "bi-cup-straw",
+                ["Snacks"] = "bi-cookie",
+                ["Household"] = "bi-house-heart",
+                ["Personal Care"] = "bi-heart-pulse"
+            };
+
+            var changed = false;
+            foreach (var c in db.Categories.Where(x => x.Icon == "bi-tag").ToList())
+            {
+                if (icons.TryGetValue(c.Name, out var icon)) { c.Icon = icon; changed = true; }
+            }
+            if (changed) db.SaveChanges();
         }
         private static void EnsureGrant(AppDbContext db, string roleName, string permissionCode)
         {

@@ -115,6 +115,10 @@ namespace SuperShopManagement.Data
             modelBuilder.Entity<PurchaseItem>()
                 .HasOne(i => i.Product).WithMany()
                 .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+
+            // Defaults so existing rows get a sensible value when the columns are added
+            modelBuilder.Entity<MenuItem>().Property(m => m.GroupName).HasDefaultValue("General");
+            modelBuilder.Entity<Category>().Property(c => c.Icon).HasDefaultValue("bi-tag");
         }
     }
 }

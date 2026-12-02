@@ -74,6 +74,30 @@
             document.getElementById('sidebar').classList.toggle('open');
         });
     </script>
+    <script>
+        // Sidebar groups: remember which ones are collapsed, and show hover descriptions
+        (function () {
+            const KEY = "mf_sidebar_collapsed";
+            const read = function () {
+                try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+            };
+
+            const collapsed = read();
+            document.querySelectorAll(".side-group").forEach(function (d) {
+                if (collapsed.includes(d.dataset.group) && !d.querySelector(".side-link.active")) d.open = false;
+
+                d.addEventListener("toggle", function () {
+                    let list = read().filter(function (x) { return x !== d.dataset.group; });
+                    if (!d.open) list.push(d.dataset.group);
+                    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { }
+                });
+            });
+
+            document.querySelectorAll(".side-link[title]").forEach(function (el) {
+                new bootstrap.Tooltip(el, { placement: "right", trigger: "hover", delay: { show: 300, hide: 0 } });
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

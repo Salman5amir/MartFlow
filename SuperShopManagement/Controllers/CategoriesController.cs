@@ -37,6 +37,7 @@ namespace SuperShopManagement.Controllers
                 {
                     id = c.Id,
                     name = c.Name,
+                    icon = c.Icon,
                     description = c.Description,
                     productCount = c.Products.Count,
                     isActive = c.IsActive
@@ -89,7 +90,7 @@ namespace SuperShopManagement.Controllers
 
             if (!ModelState.IsValid) return View("Form", model);
 
-            _db.Categories.Add(new Category { Name = name, Description = model.Description, IsActive = model.IsActive });
+            _db.Categories.Add(new Category { Name = name, Description = model.Description, Icon = model.Icon, IsActive = model.IsActive });
             await _db.SaveChangesAsync();
 
             TempData["Success"] = $"Category '{name}' was created.";
@@ -107,6 +108,7 @@ namespace SuperShopManagement.Controllers
                 Id = c.Id,
                 Name = c.Name,
                 Description = c.Description,
+                Icon = c.Icon,
                 IsActive = c.IsActive
             });
         }
@@ -129,6 +131,7 @@ namespace SuperShopManagement.Controllers
 
             c.Name = name;
             c.Description = model.Description;
+            c.Icon = model.Icon;
             c.IsActive = model.IsActive;
             await _db.SaveChangesAsync();
 

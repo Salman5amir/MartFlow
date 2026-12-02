@@ -38,6 +38,7 @@ namespace SuperShopManagement.Controllers
                 {
                     id = m.Id,
                     sortOrder = m.SortOrder,
+                    group = m.GroupName,
                     title = m.Title,
                     icon = m.Icon,
                     path = "/" + m.Controller + "/" + m.Action,
@@ -125,6 +126,8 @@ namespace SuperShopManagement.Controllers
                 Action = model.Action,
                 PermissionCode = string.IsNullOrWhiteSpace(model.PermissionCode) ? null : model.PermissionCode,
                 SortOrder = model.SortOrder,
+                GroupName = model.GroupName.Trim(),
+                Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim(),
                 IsActive = model.IsActive
             });
             await _db.SaveChangesAsync();
@@ -149,6 +152,8 @@ namespace SuperShopManagement.Controllers
                 Action = m.Action,
                 PermissionCode = m.PermissionCode,
                 SortOrder = m.SortOrder,
+                GroupName = m.GroupName,
+                Description = m.Description,
                 IsActive = m.IsActive
             }));
         }
@@ -174,6 +179,8 @@ namespace SuperShopManagement.Controllers
             m.Action = model.Action;
             m.PermissionCode = string.IsNullOrWhiteSpace(model.PermissionCode) ? null : model.PermissionCode;
             m.SortOrder = model.SortOrder;
+            m.GroupName = model.GroupName.Trim();
+            m.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
             m.IsActive = model.IsActive;
             await _db.SaveChangesAsync();
 

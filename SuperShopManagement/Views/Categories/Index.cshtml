@@ -38,7 +38,12 @@
         const editBase = '@Url.Action("Edit", "Categories")';
 
         const columns = [
-            { title: "Category", field: "name", formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+            {
+                title: "Category", field: "name", formatter: function (cell) {
+                    const d = cell.getRow().getData();
+                    return '<i class="bi ' + esc(d.icon) + ' me-2 text-success"></i><span class="fw-semibold">' + esc(d.name) + '</span>';
+                }
+            },
             { title: "Description", field: "description", minWidth: 200 },
             { title: "Products", field: "productCount", hozAlign: "center", width: 110 },
             {

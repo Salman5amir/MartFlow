@@ -1057,3 +1057,130 @@ html, body {
         display: none;
     }
 }
+
+/* ---------- Sidebar groups ---------- */
+.side-group {
+    margin-bottom: .35rem;
+}
+
+    .side-group > summary {
+        list-style: none;
+        cursor: pointer;
+        user-select: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: .55rem 1rem .35rem;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #6ee7b7;
+    }
+
+        .side-group > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .side-group > summary:hover {
+            color: #fff;
+        }
+
+        .side-group > summary i {
+            font-size: .7rem;
+            transition: transform .2s ease;
+        }
+
+    .side-group:not([open]) > summary i {
+        transform: rotate(-90deg);
+    }
+
+.side-links {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.side-group[open] .side-links {
+    animation: sideFade .2s ease;
+}
+
+@keyframes sideFade {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- Category pills with icons ---------- */
+.cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+    .cat-pill i {
+        font-size: 1.05rem;
+    }
+
+    .cat-pill:hover i {
+        animation: iconPop .5s ease;
+    }
+
+@keyframes iconPop {
+    0% {
+        transform: scale(1) rotate(0);
+    }
+
+    40% {
+        transform: scale(1.35) rotate(-12deg);
+    }
+
+    70% {
+        transform: scale(1.15) rotate(8deg);
+    }
+
+    100% {
+        transform: scale(1) rotate(0);
+    }
+}
+
+/* ---------- Icon picker (category form) ---------- */
+.icon-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: .5rem;
+}
+
+.icon-opt {
+    height: 52px;
+    border: 1px solid #d1fae5;
+    background: #fff;
+    color: #065f46;
+    border-radius: 12px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: all .12s ease;
+}
+
+    .icon-opt:hover {
+        background: #ecfdf5;
+        transform: translateY(-2px);
+    }
+
+    .icon-opt.selected {
+        background: var(--brand-1);
+        border-color: var(--brand-1);
+        color: #fff;
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .cat-pill:hover i, .side-group[open] .side-links {
+        animation: none;
+    }
+}

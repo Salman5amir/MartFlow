@@ -65,6 +65,27 @@
             </div>
         </div>
 
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="GroupName" class="form-label fw-semibold"></label>
+                <input asp-for="GroupName" class="form-control" list="groupList" />
+                <datalist id="groupList">
+                    <option value="Main"></option>
+                    <option value="Sales"></option>
+                    <option value="Inventory"></option>
+                    <option value="Administration"></option>
+                </datalist>
+                <span asp-validation-for="GroupName" class="text-danger small"></span>
+                <div class="form-text">Pick one or type a new group name.</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="Description" class="form-label fw-semibold"></label>
+                <input asp-for="Description" class="form-control" />
+                <span asp-validation-for="Description" class="text-danger small"></span>
+                <div class="form-text">Shown when you hover the link.</div>
+            </div>
+        </div>
+
         <div class="form-check mb-4">
             <input asp-for="IsActive" class="form-check-input" />
             <label asp-for="IsActive" class="form-check-label"></label>

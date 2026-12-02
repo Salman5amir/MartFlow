@@ -30,6 +30,12 @@ namespace SuperShopManagement.Models
         [Display(Name = "Visible")]
         public bool IsActive { get; set; } = true;
 
+        [Required, MaxLength(40), Display(Name = "Sidebar group")]
+        public string GroupName { get; set; } = "General";
+
+        [MaxLength(200), Display(Name = "Hover description")]
+        public string? Description { get; set; }
+
         // used only to fill the dropdown and suggestions
         public List<Permission> Permissions { get; set; } = new();
         public List<string> ControllerNames { get; set; } = new();

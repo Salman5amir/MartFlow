@@ -2,14 +2,22 @@
 @{
     var isNew = Model.Id == 0;
     ViewData["Title"] = isNew ? "Add category" : "Edit category";
+    var icons = new[]
+    {
+        "bi-basket3", "bi-cup-straw", "bi-cup-hot", "bi-egg-fried", "bi-cookie", "bi-droplet",
+        "bi-box-seam", "bi-bag", "bi-heart-pulse", "bi-house-heart", "bi-brush", "bi-snow",
+        "bi-fire", "bi-gift", "bi-balloon", "bi-flower2", "bi-capsule", "bi-lightning-charge",
+        "bi-stars", "bi-tag"
+    };
 }
 
-<div class="card-soft" style="max-width:640px">
+<div class="card-soft" style="max-width:700px">
     <h5 class="fw-bold mb-3">@(isNew ? "New category" : "Edit category")</h5>
 
     <form asp-action="@(isNew ? "Create" : "Edit")" method="post">
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
         <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Icon" id="iconValue" />
 
         <div class="mb-3">
             <label asp-for="Name" class="form-label fw-semibold"></label>
@@ -21,6 +29,20 @@
             <label asp-for="Description" class="form-label fw-semibold"></label>
             <input asp-for="Description" class="form-control" />
             <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Icon</label>
+            <div class="icon-picker">
+                @foreach (var ic in icons)
+                {
+                    <button type="button" class="icon-opt @(Model.Icon == ic ? "selected" : "")" data-icon="@ic" title="@ic">
+                        <i class="bi @ic"></i>
+                    </button>
+                }
+            </div>
+            <span asp-validation-for="Icon" class="text-danger small"></span>
+            <div class="form-text">If an icon shows as an empty box, it is not in this icon set. Pick another.</div>
         </div>
 
         <div class="form-check mb-4">
@@ -35,4 +57,13 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelector(".icon-picker").addEventListener("click", function (e) {
+            const b = e.target.closest(".icon-opt");
+            if (!b) return;
+            document.querySelectorAll(".icon-opt").forEach(x => x.classList.remove("selected"));
+            b.classList.add("selected");
+            document.getElementById("iconValue").value = b.dataset.icon;
+        });
+    </script>
 }

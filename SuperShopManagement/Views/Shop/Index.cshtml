@@ -14,10 +14,10 @@
 
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
     <div class="cat-pills" id="pills">
-        <button type="button" class="cat-pill" data-cat="">All</button>
+        <button type="button" class="cat-pill" data-cat=""><i class="bi bi-grid"></i><span>All</span></button>
         @foreach (var c in Model)
         {
-            <button type="button" class="cat-pill" data-cat="@c.Id">@c.Name</button>
+            <button type="button" class="cat-pill" data-cat="@c.Id"><i class="bi @c.Icon"></i><span>@c.Name</span></button>
         }
     </div>
     <div class="d-flex align-items-center gap-2">
