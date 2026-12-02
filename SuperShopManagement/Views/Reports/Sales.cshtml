@@ -1,0 +1,275 @@
+﻿@{
+    ViewData["Title"] = "Sales Report";
+}
+
+<div class="card-soft mb-3 no-print">
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+        <div>
+            <label class="form-label small fw-semibold mb-1">Quick range</label>
+            <div class="btn-group btn-group-sm" id="presets">
+                <button type="button" class="btn btn-outline-success" data-p="today">Today</button>
+                <button type="button" class="btn btn-outline-success" data-p="yesterday">Yesterday</button>
+                <button type="button" class="btn btn-outline-success" data-p="week">This week</button>
+                <button type="button" class="btn btn-outline-success" data-p="month">This month</button>
+                <button type="button" class="btn btn-outline-success" data-p="lastmonth">Last month</button>
+            </div>
+        </div>
+        <div>
+            <label class="form-label small fw-semibold mb-1">From</label>
+            <input type="date" id="fFrom" class="form-control form-control-sm" />
+        </div>
+        <div>
+            <label class="form-label small fw-semibold mb-1">To</label>
+            <input type="date" id="fTo" class="form-control form-control-sm" />
+        </div>
+        <div>
+            <label class="form-label small fw-semibold mb-1">Table grouped by</label>
+            <select id="fGroup" class="form-select form-select-sm">
+                <option value="day">Day</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+            </select>
+        </div>
+        <button type="button" id="btnApply" class="btn btn-brand btn-sm" style="padding:.45rem 1.1rem">Apply</button>
+        <button type="button" id="btnPrint" class="btn btn-light btn-sm ms-auto"><i class="bi bi-printer me-1"></i>Print summary</button>
+    </div>
+</div>
+
+<div id="alertBox" class="no-print"></div>
+
+<h5 class="fw-bold mb-0">Summary</h5>
+<div id="rangeText" class="text-muted small mb-3"></div>
+<div id="kpis" class="kpi-grid mb-3"></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="card-soft">
+            <h6 class="fw-bold">Net sales and gross profit</h6>
+            <canvas id="chart" height="110"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-soft">
+            <h6 class="fw-bold">Payment methods</h6>
+            <div id="payments"></div>
+            <h6 class="fw-bold mt-3">Channels</h6>
+            <div id="channels"></div>
+        </div>
+    </div>
+</div>
+
+<div class="card-soft mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0" id="periodTitle">Sales by day</h6>
+        <div class="d-flex gap-2 no-print">
+            <button type="button" id="xlsPeriods" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="pdfPeriods" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+        </div>
+    </div>
+    <div id="gridPeriods"></div>
+</div>
+
+<div class="card-soft mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+        <h6 class="fw-bold mb-0">Sales by product</h6>
+        <div class="d-flex gap-2 no-print">
+            <input type="text" id="fSearch" class="form-control form-control-sm" style="width:200px" placeholder="Search product" />
+            <button type="button" id="xlsProducts" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="pdfProducts" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+        </div>
+    </div>
+    <div id="gridProducts"></div>
+    <div class="form-text">Product revenue is before order-level discounts, so its total can be a little higher than Net sales above.</div>
+</div>
+
+<div class="card-soft mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Sales by staff</h6>
+        <div class="d-flex gap-2 no-print">
+            <button type="button" id="xlsStaff" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="pdfStaff" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+        </div>
+    </div>
+    <div id="gridStaff"></div>
+</div>
+
+<div class="small text-muted">
+    Only <strong>completed</strong> orders count as sales. Profit = net sales (after discounts) minus the cost saved at the time of each sale.
+    Delivery fees are shown separately and are not counted as profit. Weeks start on Monday.
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const num = n => Number(n).toLocaleString('en-US');
+        const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+        const moneyCell = c => Number(c.getValue()).toFixed(2);
+        const profitCell = c => {
+            const v = Number(c.getValue());
+            return v < 0 ? '<span class="text-danger">' + v.toFixed(2) + '</span>' : v.toFixed(2);
+        };
+
+        function setPreset(p) {
+            const t = new Date();
+            let a = new Date(t), b = new Date(t);
+            if (p === 'yesterday') { a.setDate(a.getDate() - 1); b = new Date(a); }
+            if (p === 'week') { a.setDate(a.getDate() - ((t.getDay() + 6) % 7)); }
+            if (p === 'month') { a = new Date(t.getFullYear(), t.getMonth(), 1); }
+            if (p === 'lastmonth') { a = new Date(t.getFullYear(), t.getMonth() - 1, 1); b = new Date(t.getFullYear(), t.getMonth(), 0); }
+            $('fFrom').value = fmt(a);
+            $('fTo').value = fmt(b);
+        }
+
+        const range = () => ({ from: $('fFrom').value, to: $('fTo').value });
+
+        setPreset('month');
+
+        const gPeriods = createGrid({
+            selector: '#gridPeriods',
+            dataUrl: '@Url.Action("PeriodsData", "Reports")',
+            pageSize: 10,
+            columns: [
+                { title: 'Period', field: 'label', minWidth: 150, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+                { title: 'Orders', field: 'orders', hozAlign: 'center', width: 90 },
+                { title: 'Gross sales', field: 'gross', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Discounts', field: 'discount', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Net sales', field: 'net', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Cost', field: 'cost', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Profit', field: 'profit', hozAlign: 'right', formatter: profitCell },
+                { title: 'Margin %', field: 'margin', hozAlign: 'right', width: 100 }
+            ],
+            getFilters: () => ({ ...range(), group: $('fGroup').value })
+        });
+
+        const gProducts = createGrid({
+            selector: '#gridProducts',
+            dataUrl: '@Url.Action("ProductsData", "Reports")',
+            pageSize: 10,
+            columns: [
+                { title: 'Product', field: 'name', minWidth: 180, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+                { title: 'Qty sold', field: 'quantity', hozAlign: 'center', width: 110 },
+                { title: 'Revenue', field: 'revenue', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Cost', field: 'cost', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Profit', field: 'profit', hozAlign: 'right', formatter: profitCell },
+                { title: 'Margin %', field: 'margin', hozAlign: 'right', width: 100, headerSort: false }
+            ],
+            getFilters: () => ({ ...range(), search: $('fSearch').value.trim() })
+        });
+
+        const gStaff = createGrid({
+            selector: '#gridStaff',
+            dataUrl: '@Url.Action("StaffData", "Reports")',
+            pageSize: 10,
+            columns: [
+                { title: 'Staff', field: 'name', minWidth: 180, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+                { title: 'Orders', field: 'orders', hozAlign: 'center', width: 100 },
+                { title: 'Net sales', field: 'net', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Profit', field: 'profit', hozAlign: 'right', formatter: profitCell },
+                { title: 'Average sale', field: 'average', hozAlign: 'right', formatter: moneyCell }
+            ],
+            getFilters: () => range()
+        });
+
+        // ---------- summary cards, chart and breakdowns ----------
+        let chart;
+
+        function drawChart(series) {
+            if (typeof Chart === 'undefined') return;
+            if (chart) chart.destroy();
+            chart = new Chart($('chart'), {
+                type: 'bar',
+                data: {
+                    labels: series.map(s => s.label),
+                    datasets: [
+                        { label: 'Net sales', data: series.map(s => s.net), backgroundColor: '#10b981', borderRadius: 6 },
+                        { label: 'Gross profit', data: series.map(s => s.profit), type: 'line',
+                          borderColor: '#0f766e', backgroundColor: '#0f766e', tension: 0.3 }
+                    ]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function chips(list) {
+            if (!list.length) return '<span class="text-muted small">No sales in this range.</span>';
+            return list.map(x => '<div class="d-flex justify-content-between small py-1 border-bottom">' +
+                '<span>' + esc(x.name) + ' <span class="text-muted">(' + x.count + ')</span></span>' +
+                '<strong>' + money(x.amount) + '</strong></div>').join('');
+        }
+
+        async function loadSummary() {
+            const p = new URLSearchParams({ ...range(), group: $('fGroup').value });
+            const res = await fetch('@Url.Action("SalesSummary", "Reports")' + '?' + p.toString());
+            if (!res.ok) {
+                let m = 'Could not load the report.';
+                try { m = (await res.json()).message || m; } catch (e) { }
+                showAlert(m, 'danger');
+                return;
+            }
+            const s = await res.json();
+            $('rangeText').textContent = s.from + ' to ' + s.to;
+
+            const cards = [
+                ['Net sales', money(s.netSales), 'accent'],
+                ['Gross profit', money(s.grossProfit), s.grossProfit < 0 ? 'bad' : 'good'],
+                ['Margin', Number(s.margin).toFixed(1) + ' %', ''],
+                ['Orders', num(s.orders), ''],
+                ['Average sale', money(s.average), ''],
+                ['Gross sales', money(s.gross), ''],
+                ['Discounts', money(s.discount), ''],
+                ['Cost of goods', money(s.cost), ''],
+                ['Delivery fees', money(s.deliveryFees), ''],
+                ['Stock purchased', money(s.purchased), ''],
+                ['Cancelled orders', num(s.cancelled), ''],
+                ['Open online orders', num(s.open), '']
+            ];
+            $('kpis').innerHTML = cards.map(c =>
+                '<div class="kpi ' + c[2] + '"><small>' + c[0] + '</small><strong>' + c[1] + '</strong></div>').join('');
+
+            $('payments').innerHTML = chips(s.payments);
+            $('channels').innerHTML = chips(s.channels);
+            drawChart(s.series);
+        }
+
+        function refresh() {
+            const f = $('fFrom').value, t = $('fTo').value;
+            if (!f || !t) { showAlert('Please choose both dates.', 'danger'); return; }
+            if (f > t) { showAlert('The start date is after the end date.', 'danger'); return; }
+            $('alertBox').innerHTML = '';
+            $('periodTitle').textContent = 'Sales by ' + $('fGroup').value;
+            gPeriods.reloadFirstPage();
+            gProducts.reloadFirstPage();
+            gStaff.reloadFirstPage();
+            loadSummary();
+        }
+
+        $('presets').addEventListener('click', function (e) {
+            const b = e.target.closest('[data-p]');
+            if (!b) return;
+            setPreset(b.dataset.p);
+            refresh();
+        });
+        $('btnApply').addEventListener('click', refresh);
+        $('btnPrint').addEventListener('click', () => window.print());
+
+        let timer;
+        $('fSearch').addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(() => gProducts.reloadFirstPage(), 400);
+        });
+
+        const url = (action, id) => '/Reports/' + action + '/' + id;
+        $('xlsPeriods').addEventListener('click', () => gPeriods.download(url('ExportExcel', 'periods')));
+        $('pdfPeriods').addEventListener('click', () => gPeriods.download(url('ExportPdf', 'periods')));
+        $('xlsProducts').addEventListener('click', () => gProducts.download(url('ExportExcel', 'products')));
+        $('pdfProducts').addEventListener('click', () => gProducts.download(url('ExportPdf', 'products')));
+        $('xlsStaff').addEventListener('click', () => gStaff.download(url('ExportExcel', 'staff')));
+        $('pdfStaff').addEventListener('click', () => gStaff.download(url('ExportPdf', 'staff')));
+
+        loadSummary();
+    </script>
+}

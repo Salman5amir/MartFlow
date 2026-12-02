@@ -1,0 +1,129 @@
+﻿@{
+    ViewData["Title"] = "Smart Restock";
+    var categories = ViewBag.Categories as List<SuperShopManagement.Models.Category> ?? new();
+    var canReceive = ViewBag.CanReceive == true;
+}
+
+<div id="alertBox"></div>
+
+<div class="card-soft mb-3">
+    <div class="d-flex gap-3">
+        <i class="bi bi-lightbulb fs-3 text-success"></i>
+        <div class="small">
+            <strong>How it works.</strong> For every active product, the system counts the units sold in the last 30 days
+            and works out the sales per day. If the stock on the shelf will not cover the number of days you choose below,
+            it suggests ordering the difference. Products with no recent sales are not listed.
+            New products with less than 30 days of history may be suggested too little, because the average assumes a full 30 days.
+        </div>
+    </div>
+</div>
+
+<div id="kpis" class="kpi-grid mb-3"></div>
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-end mb-3 no-print">
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div>
+                <label class="form-label small fw-semibold mb-1">Cover the next (days)</label>
+                <input type="number" id="fTarget" class="form-control" style="width:130px" min="1" max="90" value="14" />
+            </div>
+            <div>
+                <label class="form-label small fw-semibold mb-1">Search</label>
+                <input type="text" id="fSearch" class="form-control" style="width:210px" placeholder="Name or barcode" />
+            </div>
+            <div>
+                <label class="form-label small fw-semibold mb-1">Category</label>
+                <select id="fCategory" class="form-select" style="width:170px">
+                    <option value="">All categories</option>
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <button type="button" id="btnReset" class="btn btn-light">Reset</button>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnExcel" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="btnPdf" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+            @if (canReceive)
+            {
+                <a href="@Url.Action("Create", "Purchases")" class="btn btn-brand"><i class="bi bi-box-arrow-in-down me-1"></i>Receive stock</a>
+            }
+        </div>
+    </div>
+    <div id="grid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const moneyCell = c => Number(c.getValue()).toFixed(2);
+
+        const filters = () => ({
+            target: $('fTarget').value || '14',
+            search: $('fSearch').value.trim(),
+            categoryId: $('fCategory').value
+        });
+
+        const grid = createGrid({
+            selector: '#grid',
+            dataUrl: '@Url.Action("RestockData", "Reports")',
+            pageSize: 10,
+            columns: [
+                { title: 'Product', field: 'name', minWidth: 170, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+                { title: 'Category', field: 'category' },
+                {
+                    title: 'In stock', field: 'stock', hozAlign: 'right', width: 110,
+                    formatter: function (cell) { const d = cell.getRow().getData(); return esc(d.stock) + ' ' + esc(d.unit); }
+                },
+                { title: 'Sold (30 days)', field: 'sold30', hozAlign: 'right', width: 130 },
+                { title: 'Per day', field: 'perDay', hozAlign: 'right', width: 90 },
+                {
+                    title: 'Days left', field: 'daysLeft', hozAlign: 'right', width: 150,
+                    formatter: function (cell) {
+                        const d = cell.getRow().getData();
+                        const cls = d.urgency === 'Urgent' ? 'bg-danger' : (d.urgency === 'Soon' ? 'bg-warning text-dark' : 'bg-secondary');
+                        return esc(d.daysLeft) + ' <span class="badge ' + cls + ' ms-1">' + esc(d.urgency) + '</span>';
+                    }
+                },
+                {
+                    title: 'Suggested order', field: 'suggested', hozAlign: 'right', width: 140,
+                    formatter: c => '<strong class="text-success">' + esc(c.getValue()) + '</strong>'
+                },
+                { title: 'Unit cost', field: 'unitCost', hozAlign: 'right', width: 100, formatter: moneyCell },
+                { title: 'Estimated cost', field: 'estCost', hozAlign: 'right', formatter: moneyCell }
+            ],
+            getFilters: filters
+        });
+
+        async function loadSummary() {
+            const res = await fetch('@Url.Action("RestockSummary", "Reports")' + '?' + new URLSearchParams(filters()).toString());
+            if (!res.ok) { showAlert('Could not load the summary.', 'danger'); return; }
+            const s = await res.json();
+            const cards = [
+                ['Products to reorder', Number(s.count).toLocaleString('en-US'), 'accent'],
+                ['Urgent (3 days or less)', Number(s.urgent).toLocaleString('en-US'), s.urgent > 0 ? 'bad' : ''],
+                ['Units suggested', Number(s.units).toLocaleString('en-US'), ''],
+                ['Estimated cost', money(s.estCost), '']
+            ];
+            $('kpis').innerHTML = cards.map(c => '<div class="kpi ' + c[2] + '"><small>' + c[0] + '</small><strong>' + c[1] + '</strong></div>').join('');
+        }
+
+        function reload() { grid.reloadFirstPage(); loadSummary(); }
+
+        let timer;
+        $('fSearch').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(reload, 400); });
+        $('fTarget').addEventListener('change', reload);
+        $('fCategory').addEventListener('change', reload);
+        $('btnReset').addEventListener('click', function () {
+            $('fTarget').value = 14; $('fSearch').value = ''; $('fCategory').value = ''; reload();
+        });
+        $('btnExcel').addEventListener('click', () => grid.download('/Reports/ExportExcel/restock'));
+        $('btnPdf').addEventListener('click', () => grid.download('/Reports/ExportPdf/restock'));
+
+        loadSummary();
+    </script>
+}

@@ -41,6 +41,7 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - Orders list with cancel, which restores the stock; cashiers see only their own orders
 - Suppliers and purchases: receive stock, update cost price, printable goods-received note
 - Online storefront: public product browsing, cart, cash-on-delivery checkout, customer order history, staff order processing
+- Reports: sales by day/week/month, profit, stock valuation, rule-based restock suggestions
 
 **Data tables (every table)**
 

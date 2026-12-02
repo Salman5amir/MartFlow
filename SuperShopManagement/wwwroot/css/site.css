@@ -1184,3 +1184,65 @@ html, body {
         animation: none;
     }
 }
+
+/* ---------- Reports ---------- */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: .9rem;
+}
+
+.kpi {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 4px 18px rgba(6, 78, 59, .06);
+}
+
+    .kpi small {
+        display: block;
+        color: #6b7280;
+        font-weight: 600;
+        font-size: .74rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        margin-bottom: .2rem;
+    }
+
+    .kpi strong {
+        font-size: 1.3rem;
+        font-weight: 800;
+    }
+
+    .kpi.accent {
+        background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+        color: #fff;
+    }
+
+        .kpi.accent small {
+            color: rgba(255, 255, 255, .8);
+        }
+
+    .kpi.good strong {
+        color: #047857;
+    }
+
+    .kpi.bad strong {
+        color: #dc2626;
+    }
+
+@media print {
+    .kpi {
+        box-shadow: none;
+        border: 1px solid #d1d5db;
+    }
+
+        .kpi.accent {
+            background: #fff;
+            color: #000;
+        }
+
+            .kpi.accent small {
+                color: #6b7280;
+            }
+}

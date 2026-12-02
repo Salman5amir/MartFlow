@@ -137,6 +137,7 @@ namespace SuperShopManagement.Data
             SeedSuppliers(db);
             ApplyMenuGroups(db);
             ApplyCategoryIcons(db);
+            ReportSeeder.Seed(db);
 
             // 7. Starter users
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");

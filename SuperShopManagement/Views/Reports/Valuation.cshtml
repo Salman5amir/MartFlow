@@ -1,0 +1,110 @@
+﻿@{
+    ViewData["Title"] = "Stock Valuation";
+    var categories = ViewBag.Categories as List<SuperShopManagement.Models.Category> ?? new();
+}
+
+<div id="alertBox"></div>
+
+<div id="kpis" class="kpi-grid mb-3"></div>
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 no-print">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="fSearch" class="form-control" style="width:230px" placeholder="Search name or barcode" />
+            <select id="fCategory" class="form-select" style="width:180px">
+                <option value="">All categories</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id">@c.Name</option>
+                }
+            </select>
+            <div class="form-check ms-1">
+                <input class="form-check-input" type="checkbox" id="fInactive" />
+                <label class="form-check-label" for="fInactive">Include inactive</label>
+            </div>
+            <button type="button" id="btnReset" class="btn btn-light">Reset</button>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnExcel" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="btnPdf" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+            <button type="button" id="btnPrint" class="btn btn-light"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+    <div id="grid"></div>
+    <div class="form-text mt-2">
+        Stock value at cost = in stock × cost price. Stock value at price = in stock × selling price.
+        Potential profit is what you would earn if all current stock sold at today's prices.
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        const money = n => '৳ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const moneyCell = c => Number(c.getValue()).toFixed(2);
+
+        const filters = () => ({
+            search: $('fSearch').value.trim(),
+            categoryId: $('fCategory').value,
+            includeInactive: $('fInactive').checked ? 'true' : ''
+        });
+
+        const grid = createGrid({
+            selector: '#grid',
+            dataUrl: '@Url.Action("ValuationData", "Reports")',
+            pageSize: 10,
+            columns: [
+                { title: 'Product', field: 'name', minWidth: 170, formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>' },
+                { title: 'Category', field: 'category' },
+                {
+                    title: 'In stock', field: 'stock', hozAlign: 'right', width: 130,
+                    formatter: function (cell) {
+                        const d = cell.getRow().getData();
+                        return esc(d.stock) + ' ' + esc(d.unit) + (d.isLow ? ' <span class="badge bg-warning text-dark ms-1">Low</span>' : '');
+                    }
+                },
+                { title: 'Cost', field: 'costPrice', hozAlign: 'right', width: 90, formatter: moneyCell },
+                { title: 'Price', field: 'sellPrice', hozAlign: 'right', width: 90, formatter: moneyCell },
+                { title: 'Value at cost', field: 'stockValue', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Value at price', field: 'retailValue', hozAlign: 'right', formatter: moneyCell },
+                { title: 'Potential profit', field: 'potential', hozAlign: 'right', formatter: moneyCell },
+                {
+                    title: 'Status', field: 'isActive', hozAlign: 'center', width: 100, headerSort: false,
+                    formatter: c => c.getValue() ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>'
+                }
+            ],
+            getFilters: filters
+        });
+
+        async function loadTotals() {
+            const res = await fetch('@Url.Action("ValuationTotals", "Reports")' + '?' + new URLSearchParams(filters()).toString());
+            if (!res.ok) { showAlert('Could not load the totals.', 'danger'); return; }
+            const t = await res.json();
+            const cards = [
+                ['Stock value at cost', money(t.costValue), 'accent'],
+                ['Stock value at price', money(t.retailValue), ''],
+                ['Potential profit', money(t.retailValue - t.costValue), 'good'],
+                ['Products', Number(t.products).toLocaleString('en-US'), ''],
+                ['Units in stock', Number(t.units).toLocaleString('en-US'), ''],
+                ['Low-stock products', Number(t.lowStock).toLocaleString('en-US'), t.lowStock > 0 ? 'bad' : '']
+            ];
+            $('kpis').innerHTML = cards.map(c => '<div class="kpi ' + c[2] + '"><small>' + c[0] + '</small><strong>' + c[1] + '</strong></div>').join('');
+        }
+
+        function reload() { grid.reloadFirstPage(); loadTotals(); }
+
+        let timer;
+        $('fSearch').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(reload, 400); });
+        $('fCategory').addEventListener('change', reload);
+        $('fInactive').addEventListener('change', reload);
+        $('btnReset').addEventListener('click', function () {
+            $('fSearch').value = ''; $('fCategory').value = ''; $('fInactive').checked = false; reload();
+        });
+        $('btnExcel').addEventListener('click', () => grid.download('/Reports/ExportExcel/valuation'));
+        $('btnPdf').addEventListener('click', () => grid.download('/Reports/ExportPdf/valuation'));
+        $('btnPrint').addEventListener('click', () => window.print());
+
+        loadTotals();
+    </script>
+}
