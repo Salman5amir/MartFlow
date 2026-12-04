@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>73b0fdd9-4dd7-490f-90c8-fd9f9efc011f</UserSecretsId>
+	  <UserSecretsId>martflow-clone-test</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
