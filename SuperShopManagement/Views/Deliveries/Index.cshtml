@@ -1,0 +1,95 @@
+﻿@{
+    ViewData["Title"] = "Deliveries";
+    var canManage = User.IsInRole("Admin") || User.HasClaim("Permission", "Delivery.Manage");
+}
+
+<div id="alertBox"></div>
+
+<div class="card-soft">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="text" id="fSearch" class="form-control" style="width:240px"
+                   placeholder="Invoice, customer, phone or rider" />
+            <select id="fStatus" class="form-select" style="width:170px">
+                <option value="">All status</option>
+                <option>Packed</option>
+                <option>Out for delivery</option>
+                <option>Delivered</option>
+            </select>
+            <input type="date" id="fFrom" class="form-control" style="width:150px" title="Packed from" />
+            <input type="date" id="fTo" class="form-control" style="width:150px" title="Packed to" />
+            <button type="button" id="btnReset" class="btn btn-light">Reset</button>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btnExcel" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+            <button type="button" id="btnPdf" class="btn btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+            @if (canManage)
+            {
+                <a asp-action="Pack" class="btn btn-brand"><i class="bi bi-box-seam me-1"></i>Pack an order</a>
+            }
+        </div>
+    </div>
+
+    <div id="grid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/grid.js" asp-append-version="true"></script>
+    <script>
+        function badge(s) {
+            const map = { "Packed": "bg-info text-dark", "Out for delivery": "bg-warning text-dark", "Delivered": "bg-success" };
+            return '<span class="badge ' + (map[s] || "bg-secondary") + '">' + esc(s) + '</span>';
+        }
+
+        const columns = [
+            {
+                title: "Invoice", field: "invoiceNo", width: 120,
+                formatter: c => '<span class="fw-semibold">' + esc(c.getValue()) + '</span>'
+            },
+            { title: "Customer", field: "customer", minWidth: 130 },
+            { title: "Phone", field: "phone", width: 120, headerSort: false },
+            { title: "Address", field: "address", minWidth: 160, headerSort: false },
+            {
+                title: "Rider", field: "rider", minWidth: 110,
+                formatter: c => c.getValue() ? esc(c.getValue()) : '<span class="text-muted">Not assigned</span>'
+            },
+            { title: "Packed", field: "packedAt", width: 150 },
+            {
+                title: "Total", field: "total", hozAlign: "right", width: 110,
+                formatter: c => '৳ ' + Number(c.getValue()).toFixed(2)
+            },
+            { title: "Status", field: "status", hozAlign: "center", width: 150, formatter: c => badge(c.getValue()) }
+        ];
+
+        const grid = createGrid({
+            selector: "#grid",
+            dataUrl: '@Url.Action("GetData", "Deliveries")',
+            pageSize: 10,
+            columns: columns,
+            getFilters: () => ({
+                search: document.getElementById("fSearch").value.trim(),
+                status: document.getElementById("fStatus").value,
+                dateFrom: document.getElementById("fFrom").value,
+                dateTo: document.getElementById("fTo").value
+            })
+        });
+
+        let timer;
+        document.getElementById("fSearch").addEventListener("input", function () {
+            clearTimeout(timer);
+            timer = setTimeout(() => grid.reloadFirstPage(), 400);
+        });
+        ["fStatus", "fFrom", "fTo"].forEach(id =>
+            document.getElementById(id).addEventListener("change", () => grid.reloadFirstPage()));
+
+        document.getElementById("btnReset").addEventListener("click", function () {
+            ["fSearch", "fStatus", "fFrom", "fTo"].forEach(id => document.getElementById(id).value = "");
+            grid.reloadFirstPage();
+        });
+
+        document.getElementById("btnExcel").addEventListener("click",
+            () => grid.download('@Url.Action("ExportExcel", "Deliveries")'));
+        document.getElementById("btnPdf").addEventListener("click",
+            () => grid.download('@Url.Action("ExportPdf", "Deliveries")'));
+    </script>
+}

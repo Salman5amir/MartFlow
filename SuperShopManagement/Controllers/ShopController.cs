@@ -321,6 +321,10 @@ namespace SuperShopManagement.Controllers
                 .FirstOrDefaultAsync(o => o.Id == id && o.CustomerId == CurrentUserId());
 
             if (order == null) return NotFound();
+
+            ViewBag.Delivery = await _db.Deliveries.AsNoTracking()
+                .Include(d => d.Rider)
+                .FirstOrDefaultAsync(d => d.OrderId == order.Id);
             return View(order);
         }
 

@@ -46,6 +46,7 @@ namespace SuperShopManagement.Controllers
                 .Select(o => new
                 {
                     o.Id,
+                    HasDelivery = _db.Deliveries.Any(x => x.OrderId == o.Id),
                     o.InvoiceNo,
                     o.OrderDate,
                     o.CustomerName,
@@ -61,6 +62,7 @@ namespace SuperShopManagement.Controllers
             var data = rows.Select(o => new
             {
                 id = o.Id,
+                hasDelivery = o.HasDelivery,
                 invoiceNo = o.InvoiceNo,
                 orderDate = o.OrderDate.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
                 customer = string.IsNullOrWhiteSpace(o.CustomerName) ? "Walk-in" : o.CustomerName,
@@ -179,6 +181,10 @@ namespace SuperShopManagement.Controllers
         {
             var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == id);
             if (order == null) return Json(new { ok = false, message = "Order not found." });
+
+            if (status == "Completed" && order.Channel == "Online" &&
+                await _db.Deliveries.AnyAsync(d => d.OrderId == order.Id))
+                return Json(new { ok = false, message = "This order is in delivery. The rider marks it as delivered." });
 
             var allowed = (order.Status, status) is ("Pending", "Confirmed") or ("Confirmed", "Completed");
             if (!allowed)

@@ -1,8 +1,8 @@
 # MartFlow
 
 A web-based shop management system built for a Software Engineering course project.
-It manages staff, roles, permissions, products, point-of-sale sales and orders, and is
-being extended with purchases, an online storefront, delivery tracking, reports and an AI chatbot.
+It manages staff, roles, permissions, products, stock purchases, point-of-sale sales, an online
+storefront with delivery tracking, and reports. An AI chatbot is the next planned feature.
 
 ## Tech stack
 
@@ -14,6 +14,8 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 | UI            | Razor views, Bootstrap 5, Bootstrap Icons         |
 | Data grid     | Tabulator 6 (remote pagination and sorting)       |
 | Exports       | ClosedXML (Excel), QuestPDF (PDF)                 |
+| Charts        | Chart.js                                          |
+| Maps          | Leaflet with OpenStreetMap tiles                  |
 | Tools         | Visual Studio, pgAdmin 4, Git, GitHub             |
 
 ## Features completed
@@ -43,11 +45,30 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - Online storefront: public product browsing, cart, cash-on-delivery checkout, customer order history, staff order processing
 - Reports: sales by day/week/month, profit, stock valuation, rule-based restock suggestions
 
+**Delivery**
+
+- Staff pack a confirmed online order, assign a rider and place a delivery pin on a map
+- Rider screen: start a delivery and mark it delivered (the order then becomes Completed and paid)
+- Company deliveries list with search, filters, Excel and PDF export
+- Customers follow their order in five steps and see the delivery pin
+
 **Data tables (every table)**
 
 - Tabulator grid
 - Server-side pagination, sorting, search and filters
 - Excel and PDF export of **all** rows matching the current filters
+
+## Delivery
+
+Online orders are delivered in four stages:
+
+1. Staff **Confirm** the order (Orders screen).
+2. Staff click **Pack**, choose a rider and click the map to place the delivery pin. Status: **Packed**.
+3. The rider opens **My Deliveries** and presses **Start delivery**. Status: **Out for delivery**.
+4. The rider presses **Delivered**. The order becomes **Completed** and the cash is recorded as collected.
+
+- Maps: Leaflet with OpenStreetMap tiles. There is no live GPS; the pin is the delivery address.
+- Roles and permissions: `Rider` role; `Delivery.View`, `Delivery.Manage`, `Delivery.Rider`.
 
 ## Roadmap
 
@@ -58,9 +79,9 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - [x] Grid standard: pagination, Tabulator, Excel and PDF
 - [x] Inventory and Purchases (add stock)
 - [x] Online storefront and customer orders
-- [ ] Delivery, map and tracking
+- [x] Delivery, map and tracking
 - [ ] AI chatbot (Gemini)
-- [ ] Reports and dashboard
+- [x] Reports
 - [ ] Logging, unit tests, audit log
 
 ## How to run
@@ -70,7 +91,7 @@ being extended with purchases, an online storefront, delivery tracking, reports 
 - Visual Studio with the ASP.NET and web development workload
 - .NET 10 SDK
 - PostgreSQL 18 and pgAdmin 4
-- An internet connection (Tabulator, icons and fonts load from a CDN)
+- An internet connection (Tabulator, icons, fonts and map tiles load from a CDN)
 
 ### Steps
 
@@ -97,6 +118,7 @@ which is not in the repository. Products show a placeholder icon until photos ar
 | admin    | Admin@123   | Admin   |
 | manager  | Manager@123 | Manager |
 | cashier  | Cashier@123 | Cashier |
+| rider    | Rider@123   | Rider   |
 
 Change these before any real use.
 
@@ -104,14 +126,15 @@ Change these before any real use.
 
 ```
 Controllers/     Account, Home, Admin, Users, Roles, Menu, Company,
-                 Products, Categories, Pos, Orders
+                 Products, Categories, Pos, Orders, Suppliers, Purchases,
+                 Shop, Reports, Deliveries, Rider
 Models/          Entities and view models
 Data/            AppDbContext and DbSeeder
 Helpers/         ExportHelper (Excel/PDF), ImageHelper, CompanyInfoService
 Security/        HasPermission attribute
 ViewComponents/  Sidebar menu
 Views/           Razor pages
-wwwroot/js/      grid.js (shared Tabulator setup)
+wwwroot/js/      grid.js (shared Tabulator setup), shop.js (storefront cart)
 Migrations/      EF Core database migrations
 docs/            Diagrams, requirements and test cases
 ```
@@ -129,6 +152,7 @@ See [docs/DIAGRAMS.md](docs/DIAGRAMS.md) and [docs/SRS.md](docs/SRS.md).
 - The server calculates all prices and totals from the database; the browser cannot change a price.
 - Image uploads are checked by extension, size and file content, and stored under random names.
 - Sort columns are whitelisted, and grid output is HTML-escaped.
+- Delivery actions are checked on the server: a rider can change only their own deliveries, in the allowed order, and never on a    cancelled order.
 
 ## Author
 

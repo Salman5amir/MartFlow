@@ -3,8 +3,15 @@
     ViewData["Title"] = "Order " + Model.InvoiceNo;
     Layout = "_ShopLayout";
     var placed = Context.Request.Query.ContainsKey("placed");
-    var step = Model.Status switch { "Pending" => 1, "Confirmed" => 2, "Completed" => 3, _ => 0 };
-    var labels = new[] { "Order placed", "Confirmed", "Delivered" };
+    var delivery = ViewBag.Delivery as SuperShopManagement.Models.Delivery;
+    var step = Model.Status switch
+    {
+        "Pending" => 1,
+        "Confirmed" => delivery == null ? 2 : (delivery.Status == "Out for delivery" ? 4 : 3),
+        "Completed" => 5,
+        _ => 0
+    };
+    var labels = new[] { "Order placed", "Confirmed", "Packed", "Out for delivery", "Delivered" };
 }
 
 @Html.AntiForgeryToken()
@@ -46,6 +53,29 @@
                     <div>@labels[i]</div>
                 </div>
             }
+        </div>
+    }
+
+    @if (delivery != null && Model.Status != "Cancelled" && delivery.Latitude.HasValue && delivery.Longitude.HasValue)
+    {
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="fw-semibold"><i class="bi bi-bicycle me-1"></i>Delivery: @delivery.Status</div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">
+                        Rider: @(delivery.Rider?.FullName ?? "Not assigned yet")
+                        @if (delivery.Status == "Delivered" && delivery.DeliveredAt.HasValue)
+                        {
+                            <span>&middot; Delivered @delivery.DeliveredAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                        }
+                    </span>
+                    <button type="button" class="btn btn-sm btn-light" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                </div>
+            </div>
+            <div id="trackMap" style="height:260px" class="rounded border"
+                 data-lat="@delivery.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                 data-lng="@delivery.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
         </div>
     }
 
@@ -97,6 +127,19 @@
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const trackEl = document.getElementById("trackMap");
+        if (trackEl) {
+            const tLat = parseFloat(trackEl.dataset.lat), tLng = parseFloat(trackEl.dataset.lng);
+            const trackMap = L.map("trackMap").setView([tLat, tLng], 15);
+            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(trackMap);
+            L.marker([tLat, tLng]).addTo(trackMap).bindPopup("Delivery location").openPopup();
+        }
+    </script>
     <script>
         document.getElementById("statusBadge").innerHTML = statusBadge('@Model.Status');
 

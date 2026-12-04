@@ -97,6 +97,56 @@ namespace SuperShopManagement.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("SuperShopManagement.Models.Delivery", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("OutForDeliveryAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("PackedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("RiderId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("RiderId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Deliveries");
+                });
+
             modelBuilder.Entity("SuperShopManagement.Models.MenuItem", b =>
                 {
                     b.Property<int>("Id")
@@ -600,6 +650,24 @@ namespace SuperShopManagement.Migrations
                         .IsUnique();
 
                     b.ToTable("UserRoles");
+                });
+
+            modelBuilder.Entity("SuperShopManagement.Models.Delivery", b =>
+                {
+                    b.HasOne("SuperShopManagement.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SuperShopManagement.Models.User", "Rider")
+                        .WithMany()
+                        .HasForeignKey("RiderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Rider");
                 });
 
             modelBuilder.Entity("SuperShopManagement.Models.Order", b =>

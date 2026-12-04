@@ -3,6 +3,7 @@
     var canCancel = User.IsInRole("Admin") || User.HasClaim("Permission", "Sales.Cancel");
     var canProcess = User.IsInRole("Admin") || User.HasClaim("Permission", "Sales.Process");
     var canSell = User.IsInRole("Admin") || User.HasClaim("Permission", "Sales.Create");
+    var canPack = User.IsInRole("Admin") || User.HasClaim("Permission", "Delivery.Manage");
 }
 
 @Html.AntiForgeryToken()
@@ -43,6 +44,8 @@
     <script>
         const canCancel = @(canCancel ? "true" : "false");
         const canProcess = @(canProcess ? "true" : "false");
+        const canPack = @(canPack ? "true" : "false");
+        const packBase = '@Url.Action("Pack", "Deliveries")';
         const invoiceBase = '@Url.Action("Invoice", "Orders")';
 
         function badge(s) {
@@ -77,8 +80,12 @@
                         '<i class="bi bi-receipt"></i> Invoice</a>';
                     if (canProcess && d.status === 'Pending')
                         html += '<button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="changeStatus(' + d.id + ',\'Confirmed\')">Confirm</button>';
-                    if (canProcess && d.status === 'Confirmed')
+                    if (canProcess && d.status === 'Confirmed' && !d.hasDelivery)
                         html += '<button type="button" class="btn btn-sm btn-outline-success me-1" onclick="changeStatus(' + d.id + ',\'Completed\')">Complete</button>';
+                    if (canPack && d.channel === 'Online' && d.status === 'Confirmed' && !d.hasDelivery)
+                        html += '<a href="' + packBase + '?orderId=' + d.id + '" class="btn btn-sm btn-outline-warning me-1"><i class="bi bi-box-seam"></i> Pack</a>';
+                    if (d.hasDelivery && d.status === 'Confirmed')
+                        html += '<span class="badge bg-light text-dark border me-1">In delivery</span>';
                     if (canCancel && d.status !== 'Cancelled')
                         html += '<button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelOrder(' + d.id + ')">Cancel</button>';
                     return html;

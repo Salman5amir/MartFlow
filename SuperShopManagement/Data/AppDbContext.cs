@@ -20,6 +20,7 @@ namespace SuperShopManagement.Data
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<Purchase> Purchases { get; set; }
         public DbSet<PurchaseItem> PurchaseItems { get; set; }
+        public DbSet<Delivery> Deliveries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -115,7 +116,17 @@ namespace SuperShopManagement.Data
             modelBuilder.Entity<PurchaseItem>()
                 .HasOne(i => i.Product).WithMany()
                 .HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+            // ---------- Deliveries ----------
+            modelBuilder.Entity<Delivery>().HasIndex(d => d.OrderId).IsUnique();
+            modelBuilder.Entity<Delivery>().HasIndex(d => d.Status);
 
+            modelBuilder.Entity<Delivery>()
+                .HasOne(d => d.Order).WithMany()
+                .HasForeignKey(d => d.OrderId).OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Delivery>()
+                .HasOne(d => d.Rider).WithMany()
+                .HasForeignKey(d => d.RiderId).OnDelete(DeleteBehavior.Restrict);
             // Defaults so existing rows get a sensible value when the columns are added
             modelBuilder.Entity<MenuItem>().Property(m => m.GroupName).HasDefaultValue("General");
             modelBuilder.Entity<Category>().Property(c => c.Icon).HasDefaultValue("bi-tag");

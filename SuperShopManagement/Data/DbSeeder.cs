@@ -27,7 +27,8 @@ namespace SuperShopManagement.Data
                 ("Manager",  "Manages products, stock and staff"),
                 ("Cashier",  "Handles sales at the counter"),
                 ("Staff",    "General shop staff"),
-                ("Customer", "Registered customer")
+                ("Customer", "Registered customer"),
+                ("Rider",    "Delivers online orders")
             };
             foreach (var (name, desc) in roles)
             {
@@ -57,7 +58,10 @@ namespace SuperShopManagement.Data
                 ("Stock.View",     "View suppliers and purchases", "Stock"),
                 ("Stock.Receive",  "Receive stock from suppliers", "Stock"),
                 ("Stock.Manage",   "Create and edit suppliers",    "Stock"),
-                ("Sales.Process",  "Confirm and complete online orders", "Sales")
+                ("Sales.Process",  "Confirm and complete online orders", "Sales"),
+                ("Delivery.View",   "View the deliveries list",           "Delivery"),
+                ("Delivery.Manage", "Pack orders and assign riders",      "Delivery"),
+                ("Delivery.Rider",  "Use the rider screen",               "Delivery")
             };
             foreach (var (code, name, group) in perms)
             {
@@ -112,6 +116,13 @@ namespace SuperShopManagement.Data
             EnsureGrant(db, "Cashier", "Sales.Create");
             EnsureGrant(db, "Cashier", "Sales.View");   // a cashier sees only their own sales
 
+            foreach (var code in new[] { "Delivery.View", "Delivery.Manage" })
+            {
+                EnsureGrant(db, "Admin", code);
+                EnsureGrant(db, "Manager", code);
+            }
+            EnsureGrant(db, "Rider", "Delivery.Rider");
+            EnsureGrant(db, "Rider", "Dashboard.View");
             // 6. Sidebar menu
             if (!db.MenuItems.Any())
             {
@@ -132,6 +143,8 @@ namespace SuperShopManagement.Data
             EnsureMenu(db, "Receive Stock", "bi-box-arrow-in-down", "Purchases", "Create", "Stock.Receive", 9);
             EnsureMenu(db, "Purchases", "bi-truck", "Purchases", "Index", "Stock.View", 10);
             EnsureMenu(db, "Suppliers", "bi-person-lines-fill", "Suppliers", "Index", "Stock.View", 11);
+            EnsureMenu(db, "Deliveries", "bi-geo-alt", "Deliveries", "Index", "Delivery.View", 12);
+            EnsureMenu(db, "My Deliveries", "bi-bicycle", "Rider", "Index", "Delivery.Rider", 13);
 
             SeedCatalog(db);
             SeedSuppliers(db);
@@ -143,6 +156,7 @@ namespace SuperShopManagement.Data
             EnsureUser(db, "admin", "System Admin", "admin@supershop.com", "Admin", "Admin@123");
             EnsureUser(db, "manager", "Test Manager", "manager@supershop.com", "Manager", "Manager@123");
             EnsureUser(db, "cashier", "Test Cashier", "cashier@supershop.com", "Cashier", "Cashier@123");
+            EnsureUser(db, "rider", "Test Rider", "rider@supershop.com", "Rider", "Rider@123");
         }
 
         // Sample categories and 24 products so the list and pagination can be demonstrated.
@@ -220,6 +234,8 @@ namespace SuperShopManagement.Data
                 ["Roles/Index"] = ("Administration", 31, "Create roles and choose what each role can do."),
                 ["Menu/Index"] = ("Administration", 32, "Choose which links appear in this sidebar."),
                 ["Company/Index"] = ("Administration", 33, "Company name, contact details and logo."),
+                ["Deliveries/Index"] = ("Delivery", 12, "Pack online orders, assign riders and follow every delivery."),
+                ["Rider/Index"] = ("Delivery", 13, "Your assigned deliveries: start a trip and mark it delivered."),
                 ["Admin/Index"] = ("Administration", 34, "Administrator panel.")
             };
 

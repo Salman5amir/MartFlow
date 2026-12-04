@@ -10,6 +10,9 @@ erDiagram
     PERMISSION ||--o{ ROLE_PERMISSION : "is granted by"
     CATEGORY ||--o{ PRODUCT : groups
     USER ||--o{ ORDER : "serves as cashier"
+    USER ||--o{ ORDER : "places online"
+    ORDER ||--o| DELIVERY : "has at most one"
+    USER ||--o{ DELIVERY : "delivers as rider"
     ORDER ||--|{ ORDER_ITEM : contains
     PRODUCT ||--o{ ORDER_ITEM : "is sold in"
     SUPPLIER ||--o{ PURCHASE : delivers
@@ -102,9 +105,9 @@ erDiagram
         int CashierId FK
         datetime CancelledAt
         string CancelReason
-        CustomerId
-        DeliveryAddress
-        DeliveryFee
+        int CustomerId FK
+        string DeliveryAddress
+        decimal DeliveryFee
     }
     ORDER_ITEM {
         int Id PK
@@ -115,6 +118,18 @@ erDiagram
         decimal UnitCost
         int Quantity
         decimal LineTotal
+    }
+        DELIVERY {
+        int Id PK
+        int OrderId FK
+        int RiderId FK
+        string Status
+        double Latitude
+        double Longitude
+        string Note
+        datetime PackedAt
+        datetime OutForDeliveryAt
+        datetime DeliveredAt
     }
     SUPPLIER {
         int Id PK
@@ -150,7 +165,8 @@ Notes:
 
 - `MENU_ITEM.PermissionCode` refers to `PERMISSION.Code` by value (not a foreign key), so a menu link is shown only to roles holding that permission.
 - `ORDER_ITEM` and `PURCHASE_ITEM` copy the product name and prices at the time of the transaction, so old documents never change.
-- `ORDER.Channel` is `POS` today. Online orders will use the same table later.
+- `ORDER.Channel` is `POS` for counter sales and `Online` for storefront orders. Both use the same table.
+- `DELIVERY.OrderId` is unique, so an order has at most one delivery. `RiderId` points to a user with the Rider role.
 - Stock (`PRODUCT.StockQuantity`) changes only through sales, cancelled sales and purchases.
 
 ## 2. Use Case Diagram
@@ -162,6 +178,7 @@ flowchart LR
     Cashier([Cashier])
     Manager([Manager])
     Admin([Admin])
+    Rider([Rider])
 
     subgraph System[MartFlow]
         UC1(Register account)
@@ -183,10 +200,35 @@ flowchart LR
         UC17(View suppliers and purchases)
         UC18(Receive stock from a supplier)
         UC19(Manage suppliers)
+        UC20(Browse shop and add to cart)
+        UC21(Place a cash-on-delivery order)
+        UC22(Track and cancel own online order)
+        UC23(Confirm, complete or cancel online orders)
+        UC24(Pack an order and assign a rider)
+        UC25(View all deliveries)
+        UC26(View my deliveries)
+        UC27(Start and complete a delivery)
+        UC28(View sales reports)
     end
 
     Guest --> UC1
     Guest --> UC2
+    Guest --> UC20
+    Customer --> UC20
+    Customer --> UC21
+    Customer --> UC22
+    Rider --> UC2
+    Rider --> UC3
+    Rider --> UC26
+    Rider --> UC27
+    Manager --> UC23
+    Manager --> UC24
+    Manager --> UC25
+    Manager --> UC28
+    Admin --> UC23
+    Admin --> UC24
+    Admin --> UC25
+    Admin --> UC28
     Customer --> UC2
     Customer --> UC3
     Cashier --> UC2
@@ -304,6 +346,8 @@ classDiagram
         +decimal Total
         +decimal PaidAmount
         +string PaymentMethod
+        +string DeliveryAddress
+        +decimal DeliveryFee
     }
     class OrderItem {
         +int Id
@@ -334,6 +378,16 @@ classDiagram
         +int Quantity
         +decimal UnitCost
         +decimal LineTotal
+    }
+    class Delivery {
+        +int Id
+        +string Status
+        +double Latitude
+        +double Longitude
+        +string Note
+        +DateTime PackedAt
+        +DateTime OutForDeliveryAt
+        +DateTime DeliveredAt
     }
     class AccountController {
         +Login()
@@ -413,6 +467,21 @@ classDiagram
         +ExportExcel()
         +ExportPdf()
     }
+    class DeliveriesController {
+        +Index()
+        +GetData()
+        +Pack()
+        +ExportExcel()
+        +ExportPdf()
+    }
+    class RiderController {
+        +Index()
+        +GetData()
+        +Start()
+        +Deliver()
+        +ExportExcel()
+        +ExportPdf()
+    }
     class ExportHelper {
         +ToExcel()
         +ToPdf()
@@ -439,6 +508,8 @@ classDiagram
     User "1" --> "*" Purchase : receives
     Purchase "1" --> "*" PurchaseItem
     Product "1" --> "*" PurchaseItem
+    Order "1" --> "0..1" Delivery
+    User "1" --> "*" Delivery : rider
 
     AccountController ..> AppDbContext
     UsersController ..> AppDbContext
@@ -459,6 +530,10 @@ classDiagram
     ProductsController ..> ImageHelper
     CompanyController ..> ImageHelper
     CompanyController ..> CompanyInfoService
+    DeliveriesController ..> AppDbContext
+    RiderController ..> AppDbContext
+    DeliveriesController ..> ExportHelper
+    RiderController ..> ExportHelper
 ```
 
 ## 4. Sequence Diagram: Login
@@ -578,6 +653,60 @@ flowchart TD
 ```mermaid
 flowchart LR
     S[Supplier delivery] -->|Receive stock| P[(Product stock)]
-    P -->|POS sale| C[Customer]
-    C -.->|Cancel sale| P
+    P -->|POS sale or online order| C[Customer]
+    C -.->|Cancelled order| P
+```
+
+## 10. State diagrams: order and delivery
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending : customer places online order
+    Pending --> Confirmed : staff confirms
+    Pending --> Cancelled : customer or staff cancels
+    Confirmed --> Completed : rider marks delivered
+    Confirmed --> Cancelled : staff cancels
+    Completed --> [*]
+    Cancelled --> [*]
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Packed : staff packs, assigns rider, sets pin
+    Packed --> OutForDelivery : rider presses Start delivery
+    OutForDelivery --> Delivered : rider presses Delivered
+    Delivered --> [*]
+```
+
+An online order that has a delivery cannot be completed from the Orders screen. Only the rider's **Delivered** action moves it to Completed.
+
+## 11. Sequence Diagram: Pack and deliver an online order
+
+```mermaid
+sequenceDiagram
+    actor S as Staff
+    actor R as Rider
+    actor C as Customer
+    participant D as DeliveriesController
+    participant RC as RiderController
+    participant SC as ShopController
+    participant DB as Database
+
+    S->>D: POST /Deliveries/Pack (order, rider, map pin)
+    D->>DB: Check the order is a Confirmed online order with no delivery
+    D->>DB: Check the rider is active and has the Rider role
+    alt Invalid
+        D-->>S: Error message
+    else Valid
+        D->>DB: Save delivery as Packed
+        D-->>S: Success
+    end
+    R->>RC: POST /Rider/Start
+    RC->>DB: Check the delivery is this rider's and the order is Confirmed
+    RC->>DB: Set Out for delivery
+    R->>RC: POST /Rider/Deliver
+    RC->>DB: Set Delivered, order Completed and paid (one save)
+    C->>SC: GET /Shop/OrderDetails
+    SC->>DB: Load own order and its delivery
+    SC-->>C: Five-step bar and map pin
 ```
