@@ -209,6 +209,7 @@ flowchart LR
         UC26(View my deliveries)
         UC27(Start and complete a delivery)
         UC28(View sales reports)
+        UC29(Ask the shop assistant)
     end
 
     Guest --> UC1
@@ -217,6 +218,8 @@ flowchart LR
     Customer --> UC20
     Customer --> UC21
     Customer --> UC22
+    Guest --> UC29
+    Customer --> UC29
     Rider --> UC2
     Rider --> UC3
     Rider --> UC26
@@ -482,6 +485,13 @@ classDiagram
         +ExportExcel()
         +ExportPdf()
     }
+    class ChatController {
+        +Ask()
+        +Ping()
+    }
+    class GeminiService {
+        +AskAsync()
+    }
     class ExportHelper {
         +ToExcel()
         +ToPdf()
@@ -534,6 +544,8 @@ classDiagram
     RiderController ..> AppDbContext
     DeliveriesController ..> ExportHelper
     RiderController ..> ExportHelper
+    ChatController ..> AppDbContext
+    ChatController ..> GeminiService
 ```
 
 ## 4. Sequence Diagram: Login
@@ -709,4 +721,27 @@ sequenceDiagram
     C->>SC: GET /Shop/OrderDetails
     SC->>DB: Load own order and its delivery
     SC-->>C: Five-step bar and map pin
+```
+
+## 12. Sequence Diagram: Shop assistant
+
+```mermaid
+sequenceDiagram
+    actor U as Visitor or customer
+    participant B as Browser (chat window)
+    participant C as ChatController
+    participant D as Database
+    participant G as Gemini API
+
+    U->>B: Type a question
+    B->>C: POST /Chat/Ask (question and last turns)
+    C->>C: Check length and the 15 per 10 minutes limit
+    C->>D: Load active products (no cost price)
+    opt Signed-in customer
+        C->>D: Load own last 5 orders and delivery status
+    end
+    C->>G: Rules, shop data and conversation (key stays on the server)
+    G-->>C: Answer text
+    C-->>B: Reply
+    B-->>U: Show the reply
 ```

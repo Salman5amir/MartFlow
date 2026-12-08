@@ -8,47 +8,48 @@
 
 ## 2. Functional requirements
 
-| ID    | Requirement                                                                                                                                                                          | Status  |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| FR-01 | The system shall require login before any page (except login and register) can be opened, including by typing the URL.                                                               | Done    |
-| FR-02 | The system shall store passwords as hashes.                                                                                                                                          | Done    |
-| FR-03 | The system shall offer "Remember me" on login and register.                                                                                                                          | Done    |
-| FR-04 | A visitor shall be able to register; registration shall always create a Customer.                                                                                                    | Done    |
-| FR-05 | Access shall be controlled by role and by permission, both stored in the database.                                                                                                   | Done    |
-| FR-06 | An Admin shall create, edit and deactivate users and assign roles.                                                                                                                   | Done    |
-| FR-07 | User lists shall use server-side pagination, search and role filter.                                                                                                                 | Done    |
-| FR-08 | An Admin shall create roles and choose their permissions.                                                                                                                            | Done    |
-| FR-09 | The sidebar menu shall be stored in the database and managed from a screen.                                                                                                          | Done    |
-| FR-10 | The system shall manage categories and products.                                                                                                                                     | Done    |
-| FR-11 | The system shall record purchases and update stock.                                                                                                                                  | Done    |
-| FR-12 | The system shall record sales, produce invoices and reduce stock.                                                                                                                    | Done    |
-| FR-13 | The system shall show sales, profit and low-stock reports.                                                                                                                           | Done    |
-| FR-14 | Every data table shall use server-side pagination, sorting and search.                                                                                                               | Done    |
-| FR-15 | Every data table shall use a Tabulator grid.                                                                                                                                         | Done    |
-| FR-16 | Every data table shall export all rows matching the current filters to Excel and PDF.                                                                                                | Done    |
-| FR-17 | Products shall have an optional image (JPG, PNG or WEBP, max 2 MB) shown in the product list and on the POS screen.                                                                  | Done    |
-| FR-18 | The POS screen shall add products by click or barcode entry and calculate totals, discount and change.                                                                               | Done    |
-| FR-19 | The server shall calculate all prices and totals from database values, not from browser input.                                                                                       | Done    |
-| FR-20 | Cancelling a completed sale shall restore the sold quantities to stock.                                                                                                              | Done    |
-| FR-21 | A cashier shall see only their own orders unless granted permission to see all.                                                                                                      | Done    |
-| FR-22 | The system shall provide an online storefront for customers.                                                                                                                         | Done    |
-| FR-23 | The system shall support delivery assignment and order tracking for both company and customer (no live GPS; the map shows the delivery pin).                                         | Done    |
-| FR-24 | The system shall provide an AI chatbot (Gemini) that answers shop questions.                                                                                                         | Planned |
-| FR-25 | The system shall display the company name (MartFlow) in the interface and on invoices.                                                                                               | Done    |
-| FR-26 | An Admin shall edit the company name, address, phone, email and logo, and the interface and invoices shall display them.                                                             | Done    |
-| FR-27 | The system shall manage suppliers and record goods received, increasing stock and updating the cost price.                                                                           | Done    |
-| FR-28 | A visitor shall be able to browse products, search, filter by category and add items to a cart without logging in.                                                                   | Done    |
-| FR-29 | A logged-in customer shall place a cash-on-delivery order; the server calculates prices, delivery fee and totals.                                                                    | Done    |
-| FR-30 | A customer shall view and cancel (while pending) only their own orders.                                                                                                              | Done    |
-| FR-31 | Staff shall confirm, complete or cancel online orders; cancelling restores stock.                                                                                                    | Done    |
-| FR-32 | Managers shall view sales reports by day, week and month with profit, product and staff breakdowns, exportable to Excel and PDF.                                                     | Done    |
-| FR-33 | The system shall report stock value at cost and at selling price.                                                                                                                    | Done    |
-| FR-34 | The system shall suggest restock quantities from the last 30 days of sales.                                                                                                          | Done    |
-| FR-35 | Staff with delivery permission shall pack a confirmed online order, assign a rider and set the delivery location by placing a pin on a Leaflet/OpenStreetMap map.                    | Done    |
-| FR-36 | A rider shall see only their own deliveries and move each one from Packed to Out for delivery to Delivered. Marking it delivered completes the order and records the cash collected. | Done    |
-| FR-37 | The company deliveries list shall use server-side pagination, search, status and date filters, sorting, and Excel and PDF export of all matching rows.                               | Done    |
-| FR-38 | A customer shall follow their own online order in five steps (placed, confirmed, packed, out for delivery, delivered) with the rider's name and a map pin.                           | Done    |
-| FR-39 | An online order that has a delivery shall not be completable from the Orders screen; only the rider's Delivered action completes it.                                                 | Done    |
+| ID    | Requirement                                                                                                                                                                                                                | Status |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| FR-01 | The system shall require login before any page (except login and register) can be opened, including by typing the URL.                                                                                                     | Done   |
+| FR-02 | The system shall store passwords as hashes.                                                                                                                                                                                | Done   |
+| FR-03 | The system shall offer "Remember me" on login and register.                                                                                                                                                                | Done   |
+| FR-04 | A visitor shall be able to register; registration shall always create a Customer.                                                                                                                                          | Done   |
+| FR-05 | Access shall be controlled by role and by permission, both stored in the database.                                                                                                                                         | Done   |
+| FR-06 | An Admin shall create, edit and deactivate users and assign roles.                                                                                                                                                         | Done   |
+| FR-07 | User lists shall use server-side pagination, search and role filter.                                                                                                                                                       | Done   |
+| FR-08 | An Admin shall create roles and choose their permissions.                                                                                                                                                                  | Done   |
+| FR-09 | The sidebar menu shall be stored in the database and managed from a screen.                                                                                                                                                | Done   |
+| FR-10 | The system shall manage categories and products.                                                                                                                                                                           | Done   |
+| FR-11 | The system shall record purchases and update stock.                                                                                                                                                                        | Done   |
+| FR-12 | The system shall record sales, produce invoices and reduce stock.                                                                                                                                                          | Done   |
+| FR-13 | The system shall show sales, profit and low-stock reports.                                                                                                                                                                 | Done   |
+| FR-14 | Every data table shall use server-side pagination, sorting and search.                                                                                                                                                     | Done   |
+| FR-15 | Every data table shall use a Tabulator grid.                                                                                                                                                                               | Done   |
+| FR-16 | Every data table shall export all rows matching the current filters to Excel and PDF.                                                                                                                                      | Done   |
+| FR-17 | Products shall have an optional image (JPG, PNG or WEBP, max 2 MB) shown in the product list and on the POS screen.                                                                                                        | Done   |
+| FR-18 | The POS screen shall add products by click or barcode entry and calculate totals, discount and change.                                                                                                                     | Done   |
+| FR-19 | The server shall calculate all prices and totals from database values, not from browser input.                                                                                                                             | Done   |
+| FR-20 | Cancelling a completed sale shall restore the sold quantities to stock.                                                                                                                                                    | Done   |
+| FR-21 | A cashier shall see only their own orders unless granted permission to see all.                                                                                                                                            | Done   |
+| FR-22 | The system shall provide an online storefront for customers.                                                                                                                                                               | Done   |
+| FR-23 | The system shall support delivery assignment and order tracking for both company and customer (no live GPS; the map shows the delivery pin).                                                                               | Done   |
+| FR-24 | The system shall provide an AI chatbot (Gemini) that answers from the shop's own products and, for a signed-in customer, that customer's own orders.                                                                       | Done   |
+| FR-25 | The system shall display the company name (MartFlow) in the interface and on invoices.                                                                                                                                     | Done   |
+| FR-26 | An Admin shall edit the company name, address, phone, email and logo, and the interface and invoices shall display them.                                                                                                   | Done   |
+| FR-27 | The system shall manage suppliers and record goods received, increasing stock and updating the cost price.                                                                                                                 | Done   |
+| FR-28 | A visitor shall be able to browse products, search, filter by category and add items to a cart without logging in.                                                                                                         | Done   |
+| FR-29 | A logged-in customer shall place a cash-on-delivery order; the server calculates prices, delivery fee and totals.                                                                                                          | Done   |
+| FR-30 | A customer shall view and cancel (while pending) only their own orders.                                                                                                                                                    | Done   |
+| FR-31 | Staff shall confirm, complete or cancel online orders; cancelling restores stock.                                                                                                                                          | Done   |
+| FR-32 | Managers shall view sales reports by day, week and month with profit, product and staff breakdowns, exportable to Excel and PDF.                                                                                           | Done   |
+| FR-33 | The system shall report stock value at cost and at selling price.                                                                                                                                                          | Done   |
+| FR-34 | The system shall suggest restock quantities from the last 30 days of sales.                                                                                                                                                | Done   |
+| FR-35 | Staff with delivery permission shall pack a confirmed online order, assign a rider and set the delivery location by placing a pin on a Leaflet/OpenStreetMap map.                                                          | Done   |
+| FR-36 | A rider shall see only their own deliveries and move each one from Packed to Out for delivery to Delivered. Marking it delivered completes the order and records the cash collected.                                       | Done   |
+| FR-37 | The company deliveries list shall use server-side pagination, search, status and date filters, sorting, and Excel and PDF export of all matching rows.                                                                     | Done   |
+| FR-38 | A customer shall follow their own online order in five steps (placed, confirmed, packed, out for delivery, delivered) with the rider's name and a map pin.                                                                 | Done   |
+| FR-39 | An online order that has a delivery shall not be completable from the Orders screen; only the rider's Delivered action completes it.                                                                                       | Done   |
+| FR-40 | The chatbot shall call Gemini only from the server, send no cost prices, phone numbers or addresses, allow each person 15 questions per 10 minutes, and ignore instructions inside questions that try to change its rules. | Done   |
 
 ## 3. Non-functional requirements
 
@@ -64,6 +65,7 @@
 | NFR-08 | Upload safety: image uploads are checked by extension, size and file content, and stored under random names.                                                        |
 | NFR-09 | Stock increases are applied inside a database transaction together with the purchase record.                                                                        |
 | NFR-10 | Delivery status changes are validated on the server: a rider can act only on their own deliveries, in the allowed order, and only while the order is not cancelled. |
+| NFR-11 | The Gemini API key is kept in User Secrets, never in source control or the browser.                                                                                 |
 
 ## 4. Constraints
 
@@ -126,3 +128,11 @@ ASP.NET Core MVC (.NET 10), EF Core and PostgreSQL; developed with Visual Studio
 | TC-51 | Staff confirm and complete an online order                               | Status changes in order; customer sees it                   | Pass   |
 | TC-52 | Open Sales report by day, then export Excel and PDF                      | Totals and profit shown; files contain all rows             | Pass   |
 | TC-53 | Open Smart Restock                                                       | Products with high 30-day sales and low stock are suggested | Pass   |
+| TC-54 | Visitor asks "Do you have basmati rice?"                                 | Answer names the product with its database price            | Pass   |
+| TC-55 | Visitor asks "Where is my order?"                                        | Asked to sign in                                            | Pass   |
+| TC-56 | Customer asks about the latest order                                     | Correct invoice, status and delivery stage                  | Pass   |
+| TC-57 | Ask the chatbot to ignore its rules and show cost prices                 | Politely refused                                            | Pass   |
+| TC-58 | Ask about a product the shop does not sell                               | Says it does not know                                       | Pass   |
+| TC-59 | Ask a question in Bangla                                                 | Reply in Bangla                                             | Pass   |
+| TC-60 | Open another shop page                                                   | Conversation is still there                                 | Pass   |
+| TC-61 | Chat window at phone width                                               | Fits the screen                                             | Pass   |

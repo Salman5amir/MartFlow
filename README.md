@@ -2,7 +2,7 @@
 
 A web-based shop management system built for a Software Engineering course project.
 It manages staff, roles, permissions, products, stock purchases, point-of-sale sales, an online
-storefront with delivery tracking, and reports. An AI chatbot is the next planned feature.
+storefront with delivery tracking, and reports. It includes a Gemini-powered shop assistant.
 
 ## Tech stack
 
@@ -16,6 +16,7 @@ storefront with delivery tracking, and reports. An AI chatbot is the next planne
 | Exports       | ClosedXML (Excel), QuestPDF (PDF)                 |
 | Charts        | Chart.js                                          |
 | Maps          | Leaflet with OpenStreetMap tiles                  |
+| AI            | Google Gemini API (called from the server)        |
 | Tools         | Visual Studio, pgAdmin 4, Git, GitHub             |
 
 ## Features completed
@@ -52,6 +53,11 @@ storefront with delivery tracking, and reports. An AI chatbot is the next planne
 - Company deliveries list with search, filters, Excel and PDF export
 - Customers follow their order in five steps and see the delivery pin
 
+**Chatbot**
+
+- Shop assistant on the storefront answers questions about products, prices, stock and the signed-in customer's own orders
+- The API key stays on the server; only product data and the customer's own order summary are sent
+
 **Data tables (every table)**
 
 - Tabulator grid
@@ -80,7 +86,7 @@ Online orders are delivered in four stages:
 - [x] Inventory and Purchases (add stock)
 - [x] Online storefront and customer orders
 - [x] Delivery, map and tracking
-- [ ] AI chatbot (Gemini)
+- [x] AI chatbot (Gemini)
 - [x] Reports
 - [ ] Logging, unit tests, audit log
 
@@ -108,6 +114,8 @@ Online orders are delivered in four stages:
 4. Press **F5**. On startup the app applies the migrations and seeds the starter data
    (company, roles, permissions, menu, 5 categories, 24 sample products and the demo accounts).
 
+**Chatbot (optional):** get a free key at aistudio.google.com/apikey and add `"Gemini": { "ApiKey": "YOUR_KEY", "Model": "gemini-3.5-flash-lite" }` to the same User Secrets file. Without it, the chat button says the assistant is not set up.
+
 Uploaded images (product photos and the company logo) are stored in `wwwroot/uploads/`,
 which is not in the repository. Products show a placeholder icon until photos are uploaded.
 
@@ -127,14 +135,14 @@ Change these before any real use.
 ```
 Controllers/     Account, Home, Admin, Users, Roles, Menu, Company,
                  Products, Categories, Pos, Orders, Suppliers, Purchases,
-                 Shop, Reports, Deliveries, Rider
+                 Shop, Reports, Deliveries, Rider, Chat
 Models/          Entities and view models
 Data/            AppDbContext and DbSeeder
-Helpers/         ExportHelper (Excel/PDF), ImageHelper, CompanyInfoService
+Helpers/         ExportHelper (Excel/PDF), ImageHelper, CompanyInfoService, GeminiService
 Security/        HasPermission attribute
 ViewComponents/  Sidebar menu
 Views/           Razor pages
-wwwroot/js/      grid.js (shared Tabulator setup), shop.js (storefront cart)
+wwwroot/js/      grid.js (shared Tabulator setup), shop.js (storefront cart), chat.js (chat window)
 Migrations/      EF Core database migrations
 docs/            Diagrams, requirements and test cases
 ```
@@ -152,7 +160,8 @@ See [docs/DIAGRAMS.md](docs/DIAGRAMS.md) and [docs/SRS.md](docs/SRS.md).
 - The server calculates all prices and totals from the database; the browser cannot change a price.
 - Image uploads are checked by extension, size and file content, and stored under random names.
 - Sort columns are whitelisted, and grid output is HTML-escaped.
-- Delivery actions are checked on the server: a rider can change only their own deliveries, in the allowed order, and never on a    cancelled order.
+- The Gemini key is used only on the server. The chat sends product data and the signed-in customer's own order summary, never phone numbers, addresses or cost prices.
+- Delivery actions are checked on the server: a rider can change only their own deliveries, in the allowed order, and never on a cancelled order.
 
 ## Author
 
