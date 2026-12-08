@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using SuperShopManagement.Data;
 
@@ -29,6 +31,18 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
+// Keep the login-cookie keys in the database so restarts do not log everyone out
+builder.Services.AddDataProtection()
+    .SetApplicationName("MartFlow")
+    .PersistKeysToDbContext<AppDbContext>();
+
+// The host (Render) puts a proxy in front of the app and adds HTTPS
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
 builder.Services.AddScoped<SuperShopManagement.Helpers.CompanyInfoService>();
 builder.Services.AddHttpClient<SuperShopManagement.Helpers.GeminiService>(
     client => client.Timeout = TimeSpan.FromSeconds(25));
@@ -41,8 +55,10 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
     DbSeeder.Seed(db);
+    DbSeeder.ApplyConfiguredPasswords(db, builder.Configuration);
 }
 
+app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

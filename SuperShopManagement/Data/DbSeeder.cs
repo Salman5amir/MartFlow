@@ -300,6 +300,32 @@ namespace SuperShopManagement.Data
             db.SaveChanges();
         }
 
+        // Hosting: replace the well-known demo passwords with ones set in the host's settings.
+        // Only accounts that still have the default password are changed.
+        public static void ApplyConfiguredPasswords(AppDbContext db, IConfiguration config)
+        {
+            var defaults = new[]
+            {
+                ("admin", "Admin@123", "Seed:AdminPassword"),
+                ("manager", "Manager@123", "Seed:ManagerPassword"),
+                ("cashier", "Cashier@123", "Seed:CashierPassword"),
+                ("rider", "Rider@123", "Seed:RiderPassword")
+            };
+
+            var hasher = new PasswordHasher<User>();
+            foreach (var (username, defaultPassword, key) in defaults)
+            {
+                var newPassword = config[key];
+                if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8) continue;
+
+                var user = db.Users.FirstOrDefault(u => u.Username == username);
+                if (user == null) continue;
+                if (hasher.VerifyHashedPassword(user, user.PasswordHash, defaultPassword) == PasswordVerificationResult.Failed) continue;
+
+                user.PasswordHash = hasher.HashPassword(user, newPassword);
+                db.SaveChanges();
+            }
+        }
         private static void EnsureUser(AppDbContext db, string username, string fullName,
                                        string email, string roleName, string password)
         {
