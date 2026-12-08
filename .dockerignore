@@ -1,0 +1,7 @@
+**/bin
+**/obj
+**/.vs
+**/.git
+**/secrets.json
+**/appsettings.Development.json
+SuperShopManagement/wwwroot/uploads
