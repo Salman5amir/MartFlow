@@ -14,6 +14,9 @@ namespace SuperShopManagement.Controllers
     {
         private readonly AppDbContext _db;
 
+        private const int MaxFailedLogins = 5;
+        private const int LockoutMinutes = 15;
+
         public AccountController(AppDbContext db)
         {
             _db = db;
@@ -40,15 +43,43 @@ namespace SuperShopManagement.Controllers
                 .Include(u => u.UserRole)
                 .FirstOrDefaultAsync(u => u.Username == model.Username && u.IsActive);
 
-            if (user == null || user.UserRole == null || !user.UserRole.IsActive ||
-                new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, model.Password)
-                    == PasswordVerificationResult.Failed)
+            // Locked out?
+            if (user != null && user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTime.UtcNow)
             {
+                var minutes = Math.Max(1, (int)Math.Ceiling((user.LockoutEnd.Value - DateTime.UtcNow).TotalMinutes));
+                ModelState.AddModelError("", $"Too many failed attempts. Try again in {minutes} minute(s).");
+                return View(model);
+            }
+
+            var passwordOk = user != null && user.UserRole != null && user.UserRole.IsActive &&
+                new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, model.Password)
+                    != PasswordVerificationResult.Failed;
+
+            if (!passwordOk)
+            {
+                if (user != null)
+                {
+                    user.FailedLoginCount++;
+                    if (user.FailedLoginCount >= MaxFailedLogins)
+                    {
+                        user.LockoutEnd = DateTime.UtcNow.AddMinutes(LockoutMinutes);
+                        user.FailedLoginCount = 0;
+                    }
+                    await _db.SaveChangesAsync();
+                }
                 ModelState.AddModelError("", "Invalid username or password.");
                 return View(model);
             }
 
-            await SignInUser(user, user.UserRole.RoleName, model.RememberMe);
+            // Success: clear the counters
+            if (user!.FailedLoginCount != 0 || user.LockoutEnd != null)
+            {
+                user.FailedLoginCount = 0;
+                user.LockoutEnd = null;
+                await _db.SaveChangesAsync();
+            }
+
+            await SignInUser(user, user.UserRole!.RoleName, model.RememberMe);
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
@@ -99,6 +130,33 @@ namespace SuperShopManagement.Controllers
 
             await SignInUser(user, customerRole.RoleName, model.RememberMe);
             return RedirectToAction("Index", "Home");
+        }
+
+        // ---------- CHANGE PASSWORD (any signed-in user) ----------
+        [HttpGet]
+        public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            var id = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : 0;
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id && u.IsActive);
+            if (user == null) return RedirectToAction("Login");
+
+            var hasher = new PasswordHasher<User>();
+            if (hasher.VerifyHashedPassword(user, user.PasswordHash, model.CurrentPassword) == PasswordVerificationResult.Failed)
+            {
+                ModelState.AddModelError(nameof(model.CurrentPassword), "The current password is not correct.");
+                return View(model);
+            }
+
+            user.PasswordHash = hasher.HashPassword(user, model.NewPassword);
+            await _db.SaveChangesAsync();
+
+            ViewBag.Done = true;
+            return View(new ChangePasswordViewModel());
         }
 
         // ---------- LOGOUT / ACCESS DENIED ----------

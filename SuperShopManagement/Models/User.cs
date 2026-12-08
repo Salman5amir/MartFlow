@@ -23,6 +23,10 @@ namespace SuperShopManagement.Models
 
         public bool IsActive { get; set; } = true;
 
+
+        public int FailedLoginCount { get; set; }
+        public DateTime? LockoutEnd { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public int CompanyId { get; set; }
