@@ -47,6 +47,8 @@ erDiagram
         datetime CreatedAt
         int CompanyId FK
         int UserRoleId FK
+        int FailedLoginCount
+        datetime LockoutEnd
     }
     PERMISSION {
         int Id PK
@@ -210,6 +212,7 @@ flowchart LR
         UC27(Start and complete a delivery)
         UC28(View sales reports)
         UC29(Ask the shop assistant)
+        UC30(Change own password)
     end
 
     Guest --> UC1
@@ -218,7 +221,12 @@ flowchart LR
     Customer --> UC20
     Customer --> UC21
     Customer --> UC22
-    Guest --> UC29
+    Guest -->
+    Customer --> UC30
+    Cashier --> UC30
+    Manager --> UC30
+    Admin --> UC30
+    Rider --> UC30
     Customer --> UC29
     Rider --> UC2
     Rider --> UC3
@@ -296,6 +304,8 @@ classDiagram
         +string FullName
         +string Username
         +string PasswordHash
+        +int FailedLoginCount
+        +DateTime LockoutEnd
         +string Email
         +string Phone
         +bool IsActive
@@ -397,6 +407,7 @@ classDiagram
         +Register()
         +Logout()
         +AccessDenied()
+        +ChangePassword()
     }
     class UsersController {
         +Index()

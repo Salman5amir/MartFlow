@@ -50,6 +50,8 @@
 | FR-38 | A customer shall follow their own online order in five steps (placed, confirmed, packed, out for delivery, delivered) with the rider's name and a map pin.                                                                 | Done   |
 | FR-39 | An online order that has a delivery shall not be completable from the Orders screen; only the rider's Delivered action completes it.                                                                                       | Done   |
 | FR-40 | The chatbot shall call Gemini only from the server, send no cost prices, phone numbers or addresses, allow each person 15 questions per 10 minutes, and ignore instructions inside questions that try to change its rules. | Done   |
+| FR-41 | After 5 failed logins in a row, an account shall be locked for 15 minutes; a successful login resets the count.                                                                                                            | Done   |
+| FR-42 | A signed-in user shall be able to change their own password by entering the current one first; the new password needs at least 8 characters.                                                                               | Done   |
 
 ## 3. Non-functional requirements
 
@@ -73,66 +75,71 @@ ASP.NET Core MVC (.NET 10), EF Core and PostgreSQL; developed with Visual Studio
 
 ## 5. Test cases
 
-| ID    | Test                                                                     | Expected result                                             | Result |
-| ----- | ------------------------------------------------------------------------ | ----------------------------------------------------------- | ------ |
-| TC-01 | Open the home URL while logged out                                       | Redirect to Sign in                                         | Pass   |
-| TC-02 | Open /Admin while logged out                                             | Redirect to Sign in                                         | Pass   |
-| TC-03 | Login with a wrong password                                              | "Invalid username or password"                              | Pass   |
-| TC-04 | Login as admin                                                           | Dashboard, Admin Panel visible                              | Pass   |
-| TC-05 | Cashier opens /Admin                                                     | Access Denied                                               | Pass   |
-| TC-06 | Register a new user                                                      | Signed in as Customer                                       | Pass   |
-| TC-07 | Register with an existing username                                       | "Username already taken"                                    | Pass   |
-| TC-08 | Users list with 29 users                                                 | 10 per page, 3 pages                                        | Pass   |
-| TC-09 | Manager opens Users                                                      | View only, no Add/Edit buttons                              | Pass   |
-| TC-10 | Admin edits own role                                                     | Rejected with a message                                     | Pass   |
-| TC-11 | Create a role and set permissions                                        | Users with that role see matching links                     | Pass   |
-| TC-12 | Add a menu item                                                          | Appears in the sidebar                                      | Pass   |
-| TC-13 | Hide the Menu Manager link                                               | Rejected with a message                                     | Pass   |
-| TC-14 | Products list with 24 items                                              | 10 per page, 3 pages                                        | Pass   |
-| TC-15 | Duplicate barcode on a new product                                       | Rejected with a message                                     | Pass   |
-| TC-16 | Sale with stock too low in a second browser                              | Rejected, no order created                                  | Pass   |
-| TC-17 | Products grid: change page and watch the network tab                     | Only the requested page of rows is returned                 | Pass   |
-| TC-18 | Export Excel with a search filter active                                 | File contains all matching rows, not one page               | Pass   |
-| TC-19 | Export PDF from the Products grid                                        | PDF with header, page numbers and all rows                  | Pass   |
-| TC-20 | Upload a text file renamed to .jpg as a product image                    | Rejected as not a valid image                               | Pass   |
-| TC-21 | Upload an image over 2 MB                                                | Rejected                                                    | Pass   |
-| TC-22 | Add products to the POS cart by barcode and click                        | Items added, totals correct                                 | Pass   |
-| TC-23 | Complete a cash sale with change                                         | Invoice shown, change calculated, stock reduced             | Pass   |
-| TC-24 | Cancel a completed sale                                                  | Status Cancelled, stock restored                            | Pass   |
-| TC-25 | Cashier opens another cashier's invoice                                  | Access Denied                                               | Pass   |
-| TC-26 | Deactivate a product, then open POS                                      | Product is not listed in POS                                | Pass   |
-| TC-27 | Sort the Price column in the Products grid                               | Sorted numerically, not alphabetically                      | Pass   |
-| TC-28 | Cashier opens /Orders                                                    | Sees only their own sales, no Cancel button                 | Pass   |
-| TC-29 | Change the company name in settings                                      | Sidebar, title, login page and invoices show the new name   | Pass   |
-| TC-30 | Receive 50 units of a product                                            | Stock increases by 50 and the cost price updates            | Pass   |
-| TC-31 | Two customers order the last unit                                        | Second order refused, no order created                      | Pass   |
-| TC-32 | Open Pack an order with no confirmed online order                        | Message that no orders are waiting                          | Pass   |
-| TC-33 | Click Pack on a confirmed online order in Orders                         | Pack page opens with that order selected                    | Pass   |
-| TC-34 | Pack without placing a pin                                               | Rejected with a message                                     | Pass   |
-| TC-35 | Pack with a pin and a rider                                              | Delivery listed as Packed                                   | Pass   |
-| TC-36 | Orders grid after packing                                                | In delivery badge; no Complete or Pack button               | Pass   |
-| TC-37 | Cashier opens /Deliveries and /Rider                                     | Access Denied                                               | Pass   |
-| TC-38 | Rider opens My Deliveries                                                | Only own deliveries, with Call and Map links                | Pass   |
-| TC-39 | Rider starts delivery                                                    | Status Out for delivery                                     | Pass   |
-| TC-40 | Rider marks delivered                                                    | Delivery Delivered; order Completed and paid                | Pass   |
-| TC-41 | Customer opens the order at each stage                                   | Five-step bar and map match the stage                       | Pass   |
-| TC-42 | Another customer opens that order                                        | Not found                                                   | Pass   |
-| TC-43 | Admin cancels a packed order                                             | Rider sees Order cancelled, no actions                      | Pass   |
-| TC-44 | Deliveries grid filter, then Excel and PDF                               | Files contain all matching rows                             | Pass   |
-| TC-45 | Rider exports Excel and PDF                                              | Only that rider's rows                                      | Pass   |
-| TC-46 | Shop and order page at phone width                                       | Two products per row; five steps visible                    | Pass   |
-| TC-47 | Visitor browses the shop and adds an item to the cart without logging in | Item is in the cart; no login asked until checkout          | Pass   |
-| TC-48 | Customer places a cash-on-delivery order                                 | Order is Pending; stock is reduced; delivery fee added      | Pass   |
-| TC-49 | Customer cancels a Pending order                                         | Status Cancelled; stock restored                            | Pass   |
-| TC-50 | Customer opens My orders                                                 | Sees only their own orders                                  | Pass   |
-| TC-51 | Staff confirm and complete an online order                               | Status changes in order; customer sees it                   | Pass   |
-| TC-52 | Open Sales report by day, then export Excel and PDF                      | Totals and profit shown; files contain all rows             | Pass   |
-| TC-53 | Open Smart Restock                                                       | Products with high 30-day sales and low stock are suggested | Pass   |
-| TC-54 | Visitor asks "Do you have basmati rice?"                                 | Answer names the product with its database price            | Pass   |
-| TC-55 | Visitor asks "Where is my order?"                                        | Asked to sign in                                            | Pass   |
-| TC-56 | Customer asks about the latest order                                     | Correct invoice, status and delivery stage                  | Pass   |
-| TC-57 | Ask the chatbot to ignore its rules and show cost prices                 | Politely refused                                            | Pass   |
-| TC-58 | Ask about a product the shop does not sell                               | Says it does not know                                       | Pass   |
-| TC-59 | Ask a question in Bangla                                                 | Reply in Bangla                                             | Pass   |
-| TC-60 | Open another shop page                                                   | Conversation is still there                                 | Pass   |
-| TC-61 | Chat window at phone width                                               | Fits the screen                                             | Pass   |
+| ID    | Test                                                                     | Expected result                                                  | Result |
+| ----- | ------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------ |
+| TC-01 | Open the home URL while logged out                                       | Redirect to Sign in                                              | Pass   |
+| TC-02 | Open /Admin while logged out                                             | Redirect to Sign in                                              | Pass   |
+| TC-03 | Login with a wrong password                                              | "Invalid username or password"                                   | Pass   |
+| TC-04 | Login as admin                                                           | Dashboard, Admin Panel visible                                   | Pass   |
+| TC-05 | Cashier opens /Admin                                                     | Access Denied                                                    | Pass   |
+| TC-06 | Register a new user                                                      | Signed in as Customer                                            | Pass   |
+| TC-07 | Register with an existing username                                       | "Username already taken"                                         | Pass   |
+| TC-08 | Users list with 29 users                                                 | 10 per page, 3 pages                                             | Pass   |
+| TC-09 | Manager opens Users                                                      | View only, no Add/Edit buttons                                   | Pass   |
+| TC-10 | Admin edits own role                                                     | Rejected with a message                                          | Pass   |
+| TC-11 | Create a role and set permissions                                        | Users with that role see matching links                          | Pass   |
+| TC-12 | Add a menu item                                                          | Appears in the sidebar                                           | Pass   |
+| TC-13 | Hide the Menu Manager link                                               | Rejected with a message                                          | Pass   |
+| TC-14 | Products list with 24 items                                              | 10 per page, 3 pages                                             | Pass   |
+| TC-15 | Duplicate barcode on a new product                                       | Rejected with a message                                          | Pass   |
+| TC-16 | Sale with stock too low in a second browser                              | Rejected, no order created                                       | Pass   |
+| TC-17 | Products grid: change page and watch the network tab                     | Only the requested page of rows is returned                      | Pass   |
+| TC-18 | Export Excel with a search filter active                                 | File contains all matching rows, not one page                    | Pass   |
+| TC-19 | Export PDF from the Products grid                                        | PDF with header, page numbers and all rows                       | Pass   |
+| TC-20 | Upload a text file renamed to .jpg as a product image                    | Rejected as not a valid image                                    | Pass   |
+| TC-21 | Upload an image over 2 MB                                                | Rejected                                                         | Pass   |
+| TC-22 | Add products to the POS cart by barcode and click                        | Items added, totals correct                                      | Pass   |
+| TC-23 | Complete a cash sale with change                                         | Invoice shown, change calculated, stock reduced                  | Pass   |
+| TC-24 | Cancel a completed sale                                                  | Status Cancelled, stock restored                                 | Pass   |
+| TC-25 | Cashier opens another cashier's invoice                                  | Access Denied                                                    | Pass   |
+| TC-26 | Deactivate a product, then open POS                                      | Product is not listed in POS                                     | Pass   |
+| TC-27 | Sort the Price column in the Products grid                               | Sorted numerically, not alphabetically                           | Pass   |
+| TC-28 | Cashier opens /Orders                                                    | Sees only their own sales, no Cancel button                      | Pass   |
+| TC-29 | Change the company name in settings                                      | Sidebar, title, login page and invoices show the new name        | Pass   |
+| TC-30 | Receive 50 units of a product                                            | Stock increases by 50 and the cost price updates                 | Pass   |
+| TC-31 | Two customers order the last unit                                        | Second order refused, no order created                           | Pass   |
+| TC-32 | Open Pack an order with no confirmed online order                        | Message that no orders are waiting                               | Pass   |
+| TC-33 | Click Pack on a confirmed online order in Orders                         | Pack page opens with that order selected                         | Pass   |
+| TC-34 | Pack without placing a pin                                               | Rejected with a message                                          | Pass   |
+| TC-35 | Pack with a pin and a rider                                              | Delivery listed as Packed                                        | Pass   |
+| TC-36 | Orders grid after packing                                                | In delivery badge; no Complete or Pack button                    | Pass   |
+| TC-37 | Cashier opens /Deliveries and /Rider                                     | Access Denied                                                    | Pass   |
+| TC-38 | Rider opens My Deliveries                                                | Only own deliveries, with Call and Map links                     | Pass   |
+| TC-39 | Rider starts delivery                                                    | Status Out for delivery                                          | Pass   |
+| TC-40 | Rider marks delivered                                                    | Delivery Delivered; order Completed and paid                     | Pass   |
+| TC-41 | Customer opens the order at each stage                                   | Five-step bar and map match the stage                            | Pass   |
+| TC-42 | Another customer opens that order                                        | Not found                                                        | Pass   |
+| TC-43 | Admin cancels a packed order                                             | Rider sees Order cancelled, no actions                           | Pass   |
+| TC-44 | Deliveries grid filter, then Excel and PDF                               | Files contain all matching rows                                  | Pass   |
+| TC-45 | Rider exports Excel and PDF                                              | Only that rider's rows                                           | Pass   |
+| TC-46 | Shop and order page at phone width                                       | Two products per row; five steps visible                         | Pass   |
+| TC-47 | Visitor browses the shop and adds an item to the cart without logging in | Item is in the cart; no login asked until checkout               | Pass   |
+| TC-48 | Customer places a cash-on-delivery order                                 | Order is Pending; stock is reduced; delivery fee added           | Pass   |
+| TC-49 | Customer cancels a Pending order                                         | Status Cancelled; stock restored                                 | Pass   |
+| TC-50 | Customer opens My orders                                                 | Sees only their own orders                                       | Pass   |
+| TC-51 | Staff confirm and complete an online order                               | Status changes in order; customer sees it                        | Pass   |
+| TC-52 | Open Sales report by day, then export Excel and PDF                      | Totals and profit shown; files contain all rows                  | Pass   |
+| TC-53 | Open Smart Restock                                                       | Products with high 30-day sales and low stock are suggested      | Pass   |
+| TC-54 | Visitor asks "Do you have basmati rice?"                                 | Answer names the product with its database price                 | Pass   |
+| TC-55 | Visitor asks "Where is my order?"                                        | Asked to sign in                                                 | Pass   |
+| TC-56 | Customer asks about the latest order                                     | Correct invoice, status and delivery stage                       | Pass   |
+| TC-57 | Ask the chatbot to ignore its rules and show cost prices                 | Politely refused                                                 | Pass   |
+| TC-58 | Ask about a product the shop does not sell                               | Says it does not know                                            | Pass   |
+| TC-59 | Ask a question in Bangla                                                 | Reply in Bangla                                                  | Pass   |
+| TC-60 | Open another shop page                                                   | Conversation is still there                                      | Pass   |
+| TC-61 | Chat window at phone width                                               | Fits the screen                                                  | Pass   |
+| TC-62 | Wrong password 5 times for one user                                      | "Too many failed attempts"; even the correct password is refused | Pass   |
+| TC-63 | Four wrong passwords, then the correct one                               | Login works; the count resets                                    | Pass   |
+| TC-64 | Change password with a wrong current password                            | Rejected with a message                                          | Pass   |
+| TC-65 | New password shorter than 8 characters, or mismatched confirmation       | Rejected with a message                                          | Pass   |
+| TC-66 | Change password correctly, then log in                                   | New password works; old one is refused                           | Pass   |

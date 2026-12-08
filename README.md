@@ -27,6 +27,7 @@ storefront with delivery tracking, and reports. It includes a Gemini-powered sho
 - No page opens by URL without login
 - Role-based and permission-based access control, stored in the database and checked on the server
 - Anti-forgery tokens, input validation, self-lockout protection
+- Account lockout after 5 failed logins (15 minutes); users can change their own password
 
 **Administration**
 
