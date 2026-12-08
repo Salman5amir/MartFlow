@@ -1,0 +1,22 @@
+<div id="chatToken" hidden>@Html.AntiForgeryToken()</div>
+
+<button type="button" id="chatFab" class="chat-fab" aria-label="Open the shop assistant">
+    <i class="bi bi-chat-dots-fill"></i>
+</button>
+
+<div id="chatBox" class="chat-box" hidden
+     data-url="@Url.Action("Ask", "Chat")"
+     data-who="@(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "guest")">
+    <div class="chat-head">
+        <span><i class="bi bi-stars me-1"></i>Shop assistant</span>
+        <button type="button" id="chatClose" class="btn-close btn-close-white" aria-label="Close"></button>
+    </div>
+    <div id="chatLog" class="chat-log"></div>
+    <div class="chat-input">
+        <input id="chatText" maxlength="500" autocomplete="off"
+               placeholder="Ask about products or your order" />
+        <button type="button" id="chatSend" class="btn btn-brand" aria-label="Send">
+            <i class="bi bi-send"></i>
+        </button>
+    </div>
+</div>

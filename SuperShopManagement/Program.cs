@@ -30,6 +30,8 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<SuperShopManagement.Helpers.CompanyInfoService>();
+builder.Services.AddHttpClient<SuperShopManagement.Helpers.GeminiService>(
+    client => client.Timeout = TimeSpan.FromSeconds(25));
 
 var app = builder.Build();
 
