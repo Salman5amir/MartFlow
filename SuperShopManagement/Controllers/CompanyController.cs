@@ -14,11 +14,14 @@ namespace SuperShopManagement.Controllers
         private readonly IWebHostEnvironment _env;
         private readonly CompanyInfoService _info;
 
-        public CompanyController(AppDbContext db, IWebHostEnvironment env, CompanyInfoService info)
+        private readonly ImageService _images;
+
+        public CompanyController(AppDbContext db, IWebHostEnvironment env, CompanyInfoService info, ImageService images)
         {
             _db = db;
             _env = env;
             _info = info;
+            _images = images;
         }
 
         [HttpGet]
@@ -52,7 +55,7 @@ namespace SuperShopManagement.Controllers
 
             if (model.LogoFile is { Length: > 0 })
             {
-                var (url, error) = await ImageHelper.SaveImageAsync(model.LogoFile, _env.WebRootPath, "company");
+                var (url, error) = await _images.SaveAsync(model.LogoFile, "company");
                 if (error != null)
                 {
                     ModelState.AddModelError(nameof(model.LogoFile), error);
@@ -60,12 +63,12 @@ namespace SuperShopManagement.Controllers
                     return View(model);
                 }
 
-                ImageHelper.DeleteImage(c.LogoUrl, _env.WebRootPath, "company");   // remove the old file
+                await _images.DeleteAsync(c.LogoUrl, "company");   // remove the old file
                 c.LogoUrl = url;
             }
             else if (model.RemoveLogo)
             {
-                ImageHelper.DeleteImage(c.LogoUrl, _env.WebRootPath, "company");
+                await _images.DeleteAsync(c.LogoUrl, "company");
                 c.LogoUrl = null;
             }
 

@@ -54,6 +54,23 @@
             if (File.Exists(path)) File.Delete(path);
         }
 
+        // The same safety checks as SaveImageAsync, without saving. Returns an error message, or null when fine.
+        public static async Task<string?> ValidateAsync(IFormFile file, string folderName)
+        {
+            if (!AllowedFolders.Contains(folderName)) return "Invalid upload folder.";
+            if (file.Length == 0) return "The image file is empty.";
+            if (file.Length > MaxBytes) return "The image must be 2 MB or smaller.";
+
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!AllowedExtensions.Contains(ext)) return "Only JPG, PNG or WEBP images are allowed.";
+
+            var header = new byte[12];
+            using var stream = file.OpenReadStream();
+            var read = await stream.ReadAsync(header.AsMemory(0, 12));
+            if (read < 12 || !LooksLikeImage(header)) return "This file is not a valid JPG, PNG or WEBP image.";
+            return null;
+        }
+
         // Kept so the Products code does not change
         public static Task<(string? Url, string? Error)> SaveProductImageAsync(IFormFile file, string webRootPath)
             => SaveImageAsync(file, webRootPath, "products");

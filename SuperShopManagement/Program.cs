@@ -32,7 +32,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<SuperShopManagement.Helpers.CompanyInfoService>();
 builder.Services.AddHttpClient<SuperShopManagement.Helpers.GeminiService>(
     client => client.Timeout = TimeSpan.FromSeconds(25));
-
+builder.Services.AddHttpClient<SuperShopManagement.Helpers.ImageService>(c => c.Timeout = TimeSpan.FromSeconds(30));
 var app = builder.Build();
 
 // Create / update tables and add starter data

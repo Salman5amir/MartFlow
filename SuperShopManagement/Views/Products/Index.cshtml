@@ -63,7 +63,7 @@
                 title: "", field: "imageUrl", width: 70, headerSort: false, hozAlign: "center",
                 formatter: function (cell) {
                     const u = cell.getValue();
-                    const img = (u && u.indexOf("/uploads/") === 0)
+                    const img = (u && (u.indexOf("/uploads/") === 0 || u.indexOf("https://res.cloudinary.com/") === 0))
                         ? '<img src="' + esc(u) + '" alt="" onerror="this.style.display=\'none\'" />'
                         : '';
                     return '<span class="prod-thumb"><i class="bi bi-image"></i>' + img + '</span>';

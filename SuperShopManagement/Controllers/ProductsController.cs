@@ -14,10 +14,13 @@ namespace SuperShopManagement.Controllers
         private readonly AppDbContext _db;
         private readonly IWebHostEnvironment _env;
 
-        public ProductsController(AppDbContext db, IWebHostEnvironment env)
+        private readonly ImageService _images;
+
+        public ProductsController(AppDbContext db, IWebHostEnvironment env, ImageService images)
         {
             _db = db;
             _env = env;
+            _images = images;
         }
 
         // ---------- PAGE ----------
@@ -142,7 +145,7 @@ namespace SuperShopManagement.Controllers
             string? imageUrl = null;
             if (model.ImageFile is { Length: > 0 })
             {
-                var (url, error) = await ImageHelper.SaveProductImageAsync(model.ImageFile, _env.WebRootPath);
+                var (url, error) = await _images.SaveAsync(model.ImageFile, "products");
                 if (error != null)
                 {
                     ModelState.AddModelError(nameof(model.ImageFile), error);
@@ -220,7 +223,7 @@ namespace SuperShopManagement.Controllers
 
             if (model.ImageFile is { Length: > 0 })
             {
-                var (url, error) = await ImageHelper.SaveProductImageAsync(model.ImageFile, _env.WebRootPath);
+                var (url, error) = await _images.SaveAsync(model.ImageFile, "products");
                 if (error != null)
                 {
                     ModelState.AddModelError(nameof(model.ImageFile), error);
@@ -230,12 +233,12 @@ namespace SuperShopManagement.Controllers
                     return View(model);
                 }
 
-                ImageHelper.DeleteProductImage(p.ImageUrl, _env.WebRootPath);   // remove the old file
+                await _images.DeleteAsync(p.ImageUrl, "products");   // remove the old file
                 p.ImageUrl = url;
             }
             else if (model.RemoveImage)
             {
-                ImageHelper.DeleteProductImage(p.ImageUrl, _env.WebRootPath);
+                await _images.DeleteAsync(p.ImageUrl, "products");
                 p.ImageUrl = null;
             }
 
